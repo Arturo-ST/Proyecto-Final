@@ -2,7 +2,7 @@
 
 Proyecto final de Programación Paralela. La solución compara, en una etapa posterior, los tiempos de una simulación de entregas.
 
-En esta etapa solo está creada la estructura del proyecto. La simulación todavía no está implementada.
+El modelo de cada entrega ya está definido: tres tramos, tráfico reproducible y tiempo total en segundos enteros. La ejecución de la simulación todavía no está implementada.
 
 ## Requisitos
 
