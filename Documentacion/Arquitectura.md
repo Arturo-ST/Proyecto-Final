@@ -19,4 +19,6 @@ El modelo de una entrega está en `Modelos`: `Tramo`, `Escenario` y `ResultadoEn
 
 `Servicios/ValidadorResultados` compara los nueve indicadores numéricos de dos resultados. `DiferenciaResultado` guarda el nombre y los dos valores originales, y `ResultadoValidacion` informa si coinciden a partir de la lista de diferencias. La lista que recibe cada simulación es de solo lectura en la interfaz, pero no debe modificarse mientras dura el recorrido.
 
-La medición de tiempos y los informes todavía no están implementados. `CapaMediciones` y `CapaInformes` reservan esas capas. La bitácora está en `Documentacion/BitacoraDesarrollo.md`.
+`Mediciones/MedidorRendimiento` cronometra solo la llamada a `Ejecutar`, con `Stopwatch.Elapsed.TotalMilliseconds`. La generación de escenarios, el calentamiento, la validación y el cálculo de estadísticas quedan fuera del intervalo. `ValidadorResultados` compara cada ejecución con el resultado secuencial de referencia de la misma lista. `EstadisticasMedicion` resume las repeticiones; la mediana es la medida de comparación. El speedup, la eficiencia nominal y la reducción porcentual se calculan con esas medianas. El grado máximo no se interpreta como hilos ni núcleos realmente usados.
+
+El informe final por consola todavía no está implementado. `CapaInformes` reserva esa capa. Los CSV del experimento quedan en `Documentacion/Resultados`. La bitácora está en `Documentacion/BitacoraDesarrollo.md`.

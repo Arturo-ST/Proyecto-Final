@@ -1,0 +1,21 @@
+﻿Nombre,Valor,Origen
+Semilla,2026,Automático
+Repeticiones,5,Automático
+Orden experimental,"Cada tamaño se procesa por separado. Hay tantas rondas como repeticiones. En la ronda r, contada desde cero, la primera configuración es la de índice r módulo la cantidad de configuraciones, y las demás siguen en orden cíclico. En cada ronda cada configuración se ejecuta una vez y ninguna comparte el cronómetro con otra. El calentamiento queda fuera de las rondas y fuera de las estadísticas.",Automático
+Validación del experimento,Aprobada,Automático
+Modelo del procesador,12th Gen Intel(R) Core(TM) i5-1235U,Comando del sistema
+Núcleos físicos,10,Comando del sistema
+Procesadores lógicos según el sistema,12,Comando del sistema
+Procesadores lógicos disponibles para .NET,12,Automático
+Memoria RAM instalada,16806248448 bytes (15.65203857421875 GiB),Comando del sistema
+Sistema operativo,Microsoft Windows 10.0.26300,Automático
+Arquitectura del proceso,X64,Automático
+Versión del SDK de .NET,10.0.301,Comando del sistema
+Versión del runtime,.NET 10.0.9,Automático
+Configuración de compilación,Release,Automático
+Depurador adjunto,No,Automático
+Frecuencia de Stopwatch,10000000,Automático
+Fecha y hora de ejecución,2026-12-09 18:47:07 -04:00,Automático
+Semilla,2026,Automático
+Repeticiones,5,Automático
+Modo del recolector de basura,"Estación de trabajo, latencia Interactive",Automático

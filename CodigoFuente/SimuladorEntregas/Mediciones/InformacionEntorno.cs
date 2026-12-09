@@ -1,0 +1,190 @@
+using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.Globalization;
+using System.Runtime;
+
+namespace SimuladorEntregas.Mediciones;
+
+/// <summary>
+/// Datos del equipo y del proceso en el momento de la medición.
+/// Cada dato indica si salió de .NET, de un comando del sistema o si no pudo obtenerse.
+/// </summary>
+public sealed class InformacionEntorno
+{
+    public const string OrigenAutomatico = "Automático";
+    public const string OrigenComando = "Comando del sistema";
+    public const string OrigenNoDisponible = "No disponible";
+
+    private InformacionEntorno(IReadOnlyList<DatoEntorno> datos)
+    {
+        Datos = datos;
+    }
+
+    public IReadOnlyList<DatoEntorno> Datos { get; }
+
+    public static InformacionEntorno Capturar(int semilla, int repeticiones)
+    {
+        var datos = new List<DatoEntorno>
+        {
+            Dato("Modelo del procesador", ConsultarProcesador(), OrigenComando),
+            Dato("Núcleos físicos", ConsultarNucleosFisicos(), OrigenComando),
+            Dato("Procesadores lógicos según el sistema", ConsultarProcesadoresLogicosDelSistema(), OrigenComando),
+            Dato("Procesadores lógicos disponibles para .NET", Environment.ProcessorCount.ToString(CultureInfo.InvariantCulture), OrigenAutomatico),
+            Dato("Memoria RAM instalada", ConsultarMemoria(), OrigenComando),
+            Dato("Sistema operativo", System.Runtime.InteropServices.RuntimeInformation.OSDescription, OrigenAutomatico),
+            Dato("Arquitectura del proceso", System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture.ToString(), OrigenAutomatico),
+            Dato("Versión del SDK de .NET", ConsultarSdk(), OrigenComando),
+            Dato("Versión del runtime", System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription, OrigenAutomatico),
+            Dato("Configuración de compilación", ConfiguracionDeCompilacion(), OrigenAutomatico),
+            Dato("Depurador adjunto", Debugger.IsAttached ? "Sí" : "No", OrigenAutomatico),
+            Dato("Frecuencia de Stopwatch", Stopwatch.Frequency.ToString(CultureInfo.InvariantCulture), OrigenAutomatico),
+            Dato("Fecha y hora de ejecución", DateTimeOffset.Now.ToString("yyyy-MM-dd HH:mm:ss zzz", CultureInfo.InvariantCulture), OrigenAutomatico),
+            Dato("Semilla", semilla.ToString(CultureInfo.InvariantCulture), OrigenAutomatico),
+            Dato("Repeticiones", repeticiones.ToString(CultureInfo.InvariantCulture), OrigenAutomatico),
+            Dato("Modo del recolector de basura", DescribirRecolector(), OrigenAutomatico)
+        };
+
+        return new InformacionEntorno(new ReadOnlyCollection<DatoEntorno>(datos));
+    }
+
+    public static InformacionEntorno Omitida(int semilla, int repeticiones)
+    {
+        var datos = new List<DatoEntorno>
+        {
+            new("Captura del entorno", "Omitida en esta ejecución de prueba", OrigenNoDisponible),
+            new("Semilla", semilla.ToString(CultureInfo.InvariantCulture), OrigenAutomatico),
+            new("Repeticiones", repeticiones.ToString(CultureInfo.InvariantCulture), OrigenAutomatico)
+        };
+
+        return new InformacionEntorno(new ReadOnlyCollection<DatoEntorno>(datos));
+    }
+
+    private static DatoEntorno Dato(string nombre, string? valor, string origenSiHayValor)
+    {
+        if (string.IsNullOrWhiteSpace(valor))
+        {
+            return new DatoEntorno(nombre, "No disponible", OrigenNoDisponible);
+        }
+
+        return new DatoEntorno(nombre, valor, origenSiHayValor);
+    }
+
+    private static string ConfiguracionDeCompilacion()
+    {
+#if DEBUG
+        return "Debug";
+#else
+        return "Release";
+#endif
+    }
+
+    private static string DescribirRecolector()
+    {
+        string modo = GCSettings.IsServerGC ? "Servidor" : "Estación de trabajo";
+        return modo + ", latencia " + GCSettings.LatencyMode;
+    }
+
+    private static string? ConsultarProcesador()
+    {
+        return EjecutarPowerShell("(Get-CimInstance Win32_Processor | ForEach-Object { $_.Name.Trim() }) -join ' | '");
+    }
+
+    private static string? ConsultarNucleosFisicos()
+    {
+        return EjecutarPowerShell("(Get-CimInstance Win32_Processor | Measure-Object NumberOfCores -Sum).Sum");
+    }
+
+    private static string? ConsultarProcesadoresLogicosDelSistema()
+    {
+        return EjecutarPowerShell("(Get-CimInstance Win32_ComputerSystem).NumberOfLogicalProcessors");
+    }
+
+    private static string? ConsultarMemoria()
+    {
+        string? bytesTexto = EjecutarPowerShell("(Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory");
+        if (!long.TryParse(bytesTexto, NumberStyles.Integer, CultureInfo.InvariantCulture, out long bytes) || bytes < 0)
+        {
+            return null;
+        }
+
+        double gibibytes = bytes / 1024d / 1024d / 1024d;
+        return bytes.ToString(CultureInfo.InvariantCulture) + " bytes (" + gibibytes.ToString("G17", CultureInfo.InvariantCulture) + " GiB)";
+    }
+
+    private static string? ConsultarSdk()
+    {
+        return EjecutarProceso("dotnet", "--version");
+    }
+
+    private static string? EjecutarPowerShell(string comando)
+    {
+        return EjecutarProceso("powershell", "-NoProfile -Command \"" + comando + "\"");
+    }
+
+    private static string? EjecutarProceso(string archivo, string argumentos)
+    {
+        try
+        {
+            using var proceso = new Process();
+            proceso.StartInfo = new ProcessStartInfo
+            {
+                FileName = archivo,
+                Arguments = argumentos,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true
+            };
+
+            if (!proceso.Start())
+            {
+                return null;
+            }
+
+            string salida = proceso.StandardOutput.ReadToEnd();
+            if (!proceso.WaitForExit(20000))
+            {
+                proceso.Kill(entireProcessTree: true);
+                return null;
+            }
+
+            if (proceso.ExitCode != 0)
+            {
+                return null;
+            }
+
+            string texto = salida.Trim();
+            return texto.Length == 0 ? null : texto;
+        }
+        catch (Exception excepcion) when (excepcion is InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            return null;
+        }
+    }
+}
+
+/// <summary>
+/// Un dato del entorno y la vía por la que se obtuvo.
+/// </summary>
+public sealed class DatoEntorno
+{
+    public DatoEntorno(string nombre, string valor, string origen)
+    {
+        if (string.IsNullOrWhiteSpace(nombre))
+        {
+            throw new ArgumentException("El dato debe tener un nombre.", nameof(nombre));
+        }
+
+        ArgumentNullException.ThrowIfNull(valor);
+        ArgumentNullException.ThrowIfNull(origen);
+        Nombre = nombre;
+        Valor = valor;
+        Origen = origen;
+    }
+
+    public string Nombre { get; }
+
+    public string Valor { get; }
+
+    public string Origen { get; }
+}

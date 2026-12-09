@@ -310,7 +310,8 @@ El `lock` dura solo la unión de unos pocos enteros. El trabajo de cada entrega 
 
 ## Etapa 5. Validación de resultados
 
-Esta etapa está implementada en el trabajo local y todavía no tiene commit.
+Commit: `8c3a4eb3b81096e5e0df19372240e8f9491975ba`  
+Mensaje: `funcionalidad: implementar validacion de resultados`
 
 ### Objetivo de la validación
 
@@ -465,3 +466,212 @@ La lista instrumentada cuenta accesos, no demuestra sola la corrección aritmét
 - Cálculo de la aceleración y de la eficiencia.
 - Informe por consola de una corrida completa, reutilizando este validador.
 - Esas mediciones quedan para después de haber comprobado que los resultados coinciden.
+
+## Etapa 6. Mediciones de rendimiento
+
+Esta etapa está implementada en el trabajo local y todavía no tiene commit.
+
+### Objetivo
+
+Medir el tiempo computacional de la ejecución secuencial y de la paralela, y compararlos con la mediana de cinco repeticiones. Ese tiempo no es la duración simulada de las entregas. La duración simulada sigue siendo el promedio de segundos de reparto que ya quedó registrado en la etapa 5.
+
+### Intervalo medido
+
+`Stopwatch` arranca inmediatamente antes de `Ejecutar` y se detiene inmediatamente después de recibir `ResultadoSimulacion`. El valor guardado es `Elapsed.TotalMilliseconds`, que conserva fracciones de milisegundo. No se usa `ElapsedMilliseconds` como fuente.
+
+Dentro del intervalo quedan el recorrido, el cálculo de cada entrega, la acumulación, y en la versión paralela el reparto, la sincronización y la reducción, además de la construcción del resultado.
+
+Fuera del intervalo quedan la generación de escenarios, el calentamiento, la validación, la impresión, la escritura de archivos, las estadísticas, la construcción de los servicios y la consulta del entorno.
+
+### Calentamiento
+
+Antes de las rondas, y con la misma lista del tamaño, se ejecuta una vez la versión secuencial y una vez cada configuración paralela. Esos resultados se validan y no entran en las estadísticas. El calentamiento reduce el efecto de la compilación JIT y de la puesta en marcha del paralelismo. No los elimina por completo. No hay esperas artificiales ni un recolector de basura forzado antes de cada ejecución.
+
+### Escenarios, orden y configuraciones
+
+Semilla `2026`. Tamaños `10000`, `100000` y `1000000`, uno cada vez, con una sola lista reutilizada en todas las configuraciones y repeticiones de ese tamaño.
+
+Hay cinco rondas por tamaño. En la ronda `r`, contada desde cero, la primera configuración es la de índice `r` módulo la cantidad de configuraciones, y las demás siguen en orden cíclico. Cada configuración se ejecuta una vez por ronda. No se miden dos configuraciones a la vez. Las cinco mediciones se conservan, también las más lentas. La mediana es la medida principal. El promedio, el mínimo y el máximo se calculan con los mismos valores, sin redondear antes.
+
+`Environment.ProcessorCount` en esta ejecución fue 12. El plan real, sin grados repetidos, fue:
+
+- Secuencial.
+- Paralela con grado máximo 1.
+- Paralela con grado máximo 2.
+- Paralela con grado máximo 4.
+- Paralela con grado máximo 8.
+- Paralela con grado máximo 12, igual a `Environment.ProcessorCount`.
+- Paralela con grado máximo -1, el predeterminado de .NET.
+
+El grado 1 muestra el costo de `Parallel.For` sin concurrencia efectiva entre iteraciones. El grado máximo no es el número real de hilos, trabajadores o núcleos usados.
+
+### Indicadores
+
+Speedup = mediana secuencial / mediana paralela. Mayor que 1: la paralela fue más rápida. Igual a 1: el mismo rendimiento. Menor que 1: la paralela fue más lenta. Si la mediana paralela es cero, el speedup queda como no aplicable.
+
+Eficiencia nominal (%) = speedup / grado máximo × 100. Compara contra el grado configurado, no contra el uso real de la CPU. Puede superar 100. Para el grado -1 queda como no aplicable, porque no hay un grado explícito.
+
+Reducción (%) = (mediana secuencial − mediana paralela) / mediana secuencial × 100. Un valor negativo significa que la paralela tardó más. Si la mediana secuencial es cero, queda como no aplicable.
+
+### Validación
+
+Cada calentamiento y cada repetición medida se comparan, fuera del cronómetro, con el resultado secuencial de referencia de la misma lista, mediante `ValidadorResultados`. También se comprueba que la cantidad de entregas sea la del tamaño. En esta ejecución las 105 mediciones válidas y sus calentamientos coincidieron. No hubo diferencias. La validación del experimento quedó aprobada.
+
+### Entorno de la ejecución
+
+Comando, desde la carpeta del repositorio, después de `dotnet build -c Release` y sin depurador:
+
+```console
+dotnet run -c Release --project CodigoFuente/SimuladorEntregas --no-build -- --medir Documentacion/Resultados
+```
+
+La captura automática y la obtenida por comandos del sistema quedaron separadas. Fecha de inicio de la captura: `2026-12-09 18:47:07 -04:00`.
+
+| Dato | Valor | Origen |
+| --- | --- | --- |
+| Modelo del procesador | 12th Gen Intel(R) Core(TM) i5-1235U | Comando del sistema |
+| Núcleos físicos | 10 | Comando del sistema |
+| Procesadores lógicos según el sistema | 12 | Comando del sistema |
+| Procesadores lógicos disponibles para .NET | 12 | Automático |
+| Memoria RAM instalada | 16806248448 bytes (15.65203857421875 GiB) | Comando del sistema |
+| Sistema operativo | Microsoft Windows 10.0.26300 | Automático |
+| Arquitectura del proceso | X64 | Automático |
+| Versión del SDK de .NET | 10.0.301 | Comando del sistema |
+| Versión del runtime | .NET 10.0.9 | Automático |
+| Configuración de compilación | Release | Automático |
+| Depurador adjunto | No | Automático |
+| Frecuencia de Stopwatch | 10000000 | Automático |
+| Modo del recolector de basura | Estación de trabajo, latencia Interactive | Automático |
+| Semilla | 2026 | Automático |
+| Repeticiones | 5 | Automático |
+
+`Environment.ProcessorCount` es 12. Los núcleos físicos informados por el sistema son 10. No son el mismo dato.
+
+### Resultados de 10000 entregas
+
+Tiempos en milisegundos, sin redondear.
+
+| Configuración | Grado | Medición 1 | Medición 2 | Medición 3 | Medición 4 | Medición 5 | Mediana | Promedio | Mínimo | Máximo | Speedup | Eficiencia nominal | Reducción | Validación |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| Secuencial | No aplicable | 0.45660000000000001 | 0.66749999999999998 | 0.66610000000000003 | 0.53139999999999998 | 0.51670000000000005 | 0.53139999999999998 | 0.56766000000000005 | 0.45660000000000001 | 0.66749999999999998 | Referencia | No aplicable | Referencia | Aprobada |
+| Paralela | 1 | 0.50039999999999996 | 0.60729999999999995 | 0.71879999999999999 | 0.72570000000000001 | 0.47510000000000002 | 0.60729999999999995 | 0.60546 | 0.47510000000000002 | 0.72570000000000001 | 0.87502058290795326 | 87.502058290795333 | -14.283025969138119 | Aprobada |
+| Paralela | 2 | 0.45500000000000002 | 0.53779999999999994 | 0.57379999999999998 | 0.43390000000000001 | 0.45150000000000001 | 0.45500000000000002 | 0.4904 | 0.43390000000000001 | 0.57379999999999998 | 1.1679120879120879 | 58.395604395604394 | 14.37711704930372 | Aprobada |
+| Paralela | 4 | 0.44940000000000002 | 0.41249999999999998 | 0.53359999999999996 | 0.51719999999999999 | 2.0091999999999999 | 0.51719999999999999 | 0.78437999999999997 | 0.41249999999999998 | 2.0091999999999999 | 1.0274555297757153 | 25.686388244392884 | 2.6721866767030469 | Aprobada |
+| Paralela | 8 | 0.50090000000000001 | 0.4052 | 0.48549999999999999 | 0.45900000000000002 | 0.49880000000000002 | 0.48549999999999999 | 0.46988000000000002 | 0.4052 | 0.50090000000000001 | 1.094541709577755 | 13.681771369721938 | 8.6375611592021073 | Aprobada |
+| Paralela | 12 | 0.48849999999999999 | 5.7927 | 0.47860000000000003 | 0.51139999999999997 | 0.51090000000000002 | 0.51090000000000002 | 1.5564200000000001 | 0.47860000000000003 | 5.7927 | 1.0401252691329026 | 8.6677105761075222 | 3.8577342867896056 | Aprobada |
+| Paralela | -1 | 0.50270000000000004 | 0.62960000000000005 | 0.48230000000000001 | 0.48249999999999998 | 0.56669999999999998 | 0.50270000000000004 | 0.53276000000000001 | 0.48230000000000001 | 0.62960000000000005 | 1.0570917047941117 | No aplicable | 5.400828001505448 | Aprobada |
+
+### Resultados de 100000 entregas
+
+| Configuración | Grado | Medición 1 | Medición 2 | Medición 3 | Medición 4 | Medición 5 | Mediana | Promedio | Mínimo | Máximo | Speedup | Eficiencia nominal | Reducción | Validación |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| Secuencial | No aplicable | 3.7027000000000001 | 2.2892999999999999 | 3.6909000000000001 | 2.3342000000000001 | 2.6053999999999999 | 2.6053999999999999 | 2.9244999999999997 | 2.2892999999999999 | 3.7027000000000001 | Referencia | No aplicable | Referencia | Aprobada |
+| Paralela | 1 | 2.609 | 2.0367000000000002 | 4.1486000000000001 | 2.3923999999999999 | 2.4761000000000002 | 2.4761000000000002 | 2.7325600000000003 | 2.0367000000000002 | 4.1486000000000001 | 1.0522192157021122 | 105.22192157021122 | 4.9627696323021322 | Aprobada |
+| Paralela | 2 | 1.6273 | 2.4035000000000002 | 1.3486 | 2.7061000000000002 | 1.5185999999999999 | 1.6273 | 1.9208199999999997 | 1.3486 | 2.7061000000000002 | 1.6010569655257174 | 80.052848276285872 | 37.54126045904659 | Aprobada |
+| Paralela | 4 | 1.1920999999999999 | 1.8567 | 0.85229999999999995 | 1.5179 | 0.96899999999999997 | 1.1920999999999999 | 1.2776000000000001 | 0.85229999999999995 | 1.8567 | 2.1855549031121551 | 54.638872577803873 | 54.245029554003224 | Aprobada |
+| Paralela | 8 | 0.97760000000000002 | 1.5749 | 1.0869 | 1.2879 | 1.6621999999999999 | 1.2879 | 1.3179000000000003 | 0.97760000000000002 | 1.6621999999999999 | 2.0229831508657505 | 25.287289385821882 | 50.56805097106011 | Aprobada |
+| Paralela | 12 | 1.2727999999999999 | 1.5914999999999999 | 1.2199 | 0.96719999999999995 | 0.93969999999999998 | 1.2199 | 1.1982200000000001 | 0.93969999999999998 | 1.5914999999999999 | 2.135748831871465 | 17.797906932262208 | 53.178014892147075 | Aprobada |
+| Paralela | -1 | 1.1775 | 0.94569999999999999 | 1.1656 | 1.5197000000000001 | 1.2796000000000001 | 1.1775 | 1.2176199999999999 | 0.94569999999999999 | 1.5197000000000001 | 2.2126539278131636 | No aplicable | 54.805404160589546 | Aprobada |
+
+### Resultados de 1000000 de entregas
+
+| Configuración | Grado | Medición 1 | Medición 2 | Medición 3 | Medición 4 | Medición 5 | Mediana | Promedio | Mínimo | Máximo | Speedup | Eficiencia nominal | Reducción | Validación |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| Secuencial | No aplicable | 22.302900000000001 | 22.973400000000002 | 23.5654 | 22.848400000000002 | 27.369199999999999 | 22.973400000000002 | 23.811860000000003 | 22.302900000000001 | 27.369199999999999 | Referencia | No aplicable | Referencia | Aprobada |
+| Paralela | 1 | 25.222300000000001 | 28.685500000000001 | 23.377600000000001 | 24.671299999999999 | 25.437899999999999 | 25.222300000000001 | 25.478920000000002 | 23.377600000000001 | 28.685500000000001 | 0.91083683882913136 | 91.083683882913135 | -9.7891474487885954 | Aprobada |
+| Paralela | 2 | 16.729700000000001 | 17.350899999999999 | 16.313500000000001 | 17.566400000000002 | 13.0566 | 16.729700000000001 | 16.203420000000001 | 13.0566 | 17.566400000000002 | 1.3732105178215988 | 68.660525891079942 | 27.177953633332464 | Aprobada |
+| Paralela | 4 | 11.835100000000001 | 25.651299999999999 | 9.5574999999999992 | 11.1066 | 12.984 | 11.835100000000001 | 14.226900000000001 | 9.5574999999999992 | 25.651299999999999 | 1.9411242828535458 | 48.528107071338646 | 48.483463483855246 | Aprobada |
+| Paralela | 8 | 11.7746 | 11.9466 | 10.2042 | 10.4566 | 10.6797 | 10.6797 | 11.01234 | 10.2042 | 11.9466 | 2.1511278406696817 | 26.889098008371022 | 53.512758233435186 | Aprobada |
+| Paralela | 12 | 11.347 | 11.238200000000001 | 9.5482999999999993 | 11.051500000000001 | 10.8979 | 11.051500000000001 | 10.81658 | 9.5482999999999993 | 11.347 | 2.078758539564765 | 17.322987829706374 | 51.894364787101601 | Aprobada |
+| Paralela | -1 | 9.1167999999999996 | 9.1361000000000008 | 10.8629 | 9.7001000000000008 | 10.0442 | 9.7001000000000008 | 9.7720200000000013 | 9.1167999999999996 | 10.8629 | 2.3683673364192122 | No aplicable | 57.77682014851959 | Aprobada |
+
+### Resumen por mediana
+
+| Entregas | Configuración | Mediana (ms) | Speedup | Eficiencia nominal | Reducción (%) | Validación |
+| ---: | --- | ---: | ---: | ---: | ---: | --- |
+| 10000 | Secuencial | 0.53139999999999998 | Referencia | No aplicable | Referencia | Aprobada |
+| 10000 | Grado 1 | 0.60729999999999995 | 0.87502058290795326 | 87.502058290795333 | -14.283025969138119 | Aprobada |
+| 10000 | Grado 2 | 0.45500000000000002 | 1.1679120879120879 | 58.395604395604394 | 14.37711704930372 | Aprobada |
+| 10000 | Grado 4 | 0.51719999999999999 | 1.0274555297757153 | 25.686388244392884 | 2.6721866767030469 | Aprobada |
+| 10000 | Grado 8 | 0.48549999999999999 | 1.094541709577755 | 13.681771369721938 | 8.6375611592021073 | Aprobada |
+| 10000 | Grado 12 | 0.51090000000000002 | 1.0401252691329026 | 8.6677105761075222 | 3.8577342867896056 | Aprobada |
+| 10000 | Grado -1 | 0.50270000000000004 | 1.0570917047941117 | No aplicable | 5.400828001505448 | Aprobada |
+| 100000 | Secuencial | 2.6053999999999999 | Referencia | No aplicable | Referencia | Aprobada |
+| 100000 | Grado 1 | 2.4761000000000002 | 1.0522192157021122 | 105.22192157021122 | 4.9627696323021322 | Aprobada |
+| 100000 | Grado 2 | 1.6273 | 1.6010569655257174 | 80.052848276285872 | 37.54126045904659 | Aprobada |
+| 100000 | Grado 4 | 1.1920999999999999 | 2.1855549031121551 | 54.638872577803873 | 54.245029554003224 | Aprobada |
+| 100000 | Grado 8 | 1.2879 | 2.0229831508657505 | 25.287289385821882 | 50.56805097106011 | Aprobada |
+| 100000 | Grado 12 | 1.2199 | 2.135748831871465 | 17.797906932262208 | 53.178014892147075 | Aprobada |
+| 100000 | Grado -1 | 1.1775 | 2.2126539278131636 | No aplicable | 54.805404160589546 | Aprobada |
+| 1000000 | Secuencial | 22.973400000000002 | Referencia | No aplicable | Referencia | Aprobada |
+| 1000000 | Grado 1 | 25.222300000000001 | 0.91083683882913136 | 91.083683882913135 | -9.7891474487885954 | Aprobada |
+| 1000000 | Grado 2 | 16.729700000000001 | 1.3732105178215988 | 68.660525891079942 | 27.177953633332464 | Aprobada |
+| 1000000 | Grado 4 | 11.835100000000001 | 1.9411242828535458 | 48.528107071338646 | 48.483463483855246 | Aprobada |
+| 1000000 | Grado 8 | 10.6797 | 2.1511278406696817 | 26.889098008371022 | 53.512758233435186 | Aprobada |
+| 1000000 | Grado 12 | 11.051500000000001 | 2.078758539564765 | 17.322987829706374 | 51.894364787101601 | Aprobada |
+| 1000000 | Grado -1 | 9.7001000000000008 | 2.3683673364192122 | No aplicable | 57.77682014851959 | Aprobada |
+
+Los archivos con estos valores están en `Documentacion/Resultados/mediciones.csv` y `Documentacion/Resultados/entorno.csv`. El separador es la coma y el decimal es el punto.
+
+### Principales hallazgos experimentales
+
+Estas cifras resumen las medianas ya registradas. Son las mejores medianas observadas en el experimento del 9 de diciembre de 2026, con la semilla 2026 y este equipo. No son una garantía universal de rendimiento.
+
+En 10000 entregas, la mediana secuencial fue 0.53139999999999998 ms, que a cuatro decimales se presenta como 0.5314 ms. La mediana paralela más baja fue la del grado 2: 0.45500000000000002 ms, presentada como 0.4550 ms. El speedup almacenado es 1.1679120879120879, aproximado 1.1679. La reducción almacenada es 14.37711704930372%, aproximada 14.38%.
+
+En 100000 entregas, la mediana secuencial fue 2.6053999999999999 ms, presentada como 2.6054 ms. La mediana paralela más baja fue la del grado -1: 1.1775 ms. El speedup almacenado es 2.2126539278131636, aproximado 2.2127. La reducción almacenada es 54.805404160589546%, aproximada 54.81%.
+
+En 1000000 de entregas, la mediana secuencial fue 22.973400000000002 ms, presentada como 22.9734 ms. La mediana paralela más baja fue la del grado -1: 9.7001000000000008 ms, presentada como 9.7001 ms. El speedup almacenado es 2.3683673364192122, aproximado 2.3684. La reducción almacenada es 57.77682014851959%, aproximada 57.78%. La diferencia entre esas dos medianas almacenadas es 13.273300000000001 ms, que a cuatro decimales se presenta como 13.2733 ms.
+
+Subir el grado máximo no mejoró siempre el tiempo. En un millón de entregas, la mediana del grado 8 fue 10.6797 ms y la del grado 12 fue 11.051500000000001 ms: el grado 8 quedó por debajo del grado 12.
+
+La eficiencia nominal del grado 1 en 100000 entregas fue 105.22192157021122%. Supera 100 porque el speedup de esa fila, 1.0522192157021122, es mayor que el grado configurado. No es una medición de utilización de CPU.
+
+Los tiempos anteriores son lo que se observó. JIT, caché, memoria, planificación, sincronización y recolección de basura pueden influir en una ejecución, pero este experimento no midió esos factores por separado. No se les atribuye la causa de una mediana concreta.
+
+### Ley de Amdahl
+
+S(p) = 1 / ((1 − f) + f / p)
+
+`f` es la fracción paralelizable del modelo, `1 − f` la fracción secuencial y `p` las unidades de procesamiento de ese modelo. La fórmula dice que la parte secuencial no se reduce al aumentar `p`, así que el speedup tiene un techo.
+
+En esta simulación, la preparación del reparto y la construcción del resultado final acompañan a cada llamada. El trabajo por entrega es independiente y es la parte que `Parallel.For` puede repartir. La sincronización y la reducción ocurren al combinar los acumuladores locales, dentro del `lock`. Esas partes, junto con el costo de repartir tareas, limitan cuánto puede mejorar el tiempo al subir el grado máximo.
+
+No hay una medición independiente de `f`. Por eso no se presenta una fracción paralelizable medida. Un ejemplo solo ilustrativo, no obtenido de estas corridas: si `f` fuera 0.90 y `p` fuera 4, S(4) = 1 / (0.10 + 0.90 / 4) = 1 / 0.325 = 40 / 13. Ese número no es un speedup de este experimento.
+
+El grado máximo configurado tampoco es `p` medido: no indica cuántas unidades llegó a usar el proceso.
+
+### Archivos
+
+- Creados: `Mediciones/ConfiguracionMedicion.cs`, `Mediciones/EstadisticasMedicion.cs`, `Mediciones/ResultadoMedicion.cs`, `Mediciones/FalloValidacion.cs`, `Mediciones/ResultadoExperimento.cs`, `Mediciones/InformacionEntorno.cs`, `Mediciones/MedidorRendimiento.cs`, `Mediciones/EscritorResultadosCsv.cs`, `Pruebas/PruebaMedicionesRendimiento.cs`, `Documentacion/Resultados/mediciones.csv` y `Documentacion/Resultados/entorno.csv`.
+- Eliminado: `Mediciones/CapaMediciones.cs`, sustituido por esas clases.
+- Modificados: `Program.cs`, `Documentacion/BitacoraDesarrollo.md`, `Documentacion/Arquitectura.md` y `README.md`.
+- `SimulacionSecuencial` y `SimulacionParalela` no cambiaron.
+
+`Program.cs` solo reconoce `--medir` para lanzar el experimento y escribir los CSV. No hay menú ni informe final por consola.
+
+### Pruebas y compilación
+
+La compilación en Debug y en Release terminó con 0 advertencias y 0 errores. La suite aprobó 91 pruebas, con 0 fallidas y 0 omitidas. Las 66 pruebas anteriores siguen aprobadas. Ninguna prueba exige que la versión paralela sea más rápida ni usa un límite de milisegundos como criterio.
+
+### Observaciones
+
+En 10000 y en 1000000 de entregas, el grado 1 tuvo speedup menor que 1: la paralela tardó más que la secuencial. En 100000 el grado 1 quedó apenas por encima de 1. El speedup no se supone mayor que 1.
+
+La eficiencia nominal del grado 1 en 100000 entregas supera 100. El cálculo no la recorta. Sigue siendo una comparación contra el grado configurado, no una medición de CPU.
+
+Algunas repeticiones se alejaron del resto, por ejemplo 5.7927 ms en el grado 12 de 10000 entregas y 25.651299999999999 ms en el grado 4 del millón. Permanecen en la serie. La mediana evita que una sola de ellas defina la comparación.
+
+La mediana más baja del millón de entregas fue la del grado -1: 9.7001000000000008 ms, con speedup 2.3683673364192122. Esa configuración no tiene eficiencia nominal.
+
+### Limitaciones experimentales
+
+El experimento se hizo en un solo equipo, con cinco repeticiones por configuración y una sola semilla, la 2026. Otros procesos del sistema operativo pudieron influir. También pudieron influir la frecuencia dinámica y la temperatura del procesador, la compilación JIT y la recolección de basura. No hay mediciones directas de utilización de CPU ni de fallos de caché. El grado máximo configurado no es el número de trabajadores que llegó a usar el proceso. No hay una medición independiente de la fracción paralelizable de la ley de Amdahl.
+
+El cronómetro cubre solo la ejecución de los algoritmos. No incluye la generación de los escenarios ni el resto del procesamiento del programa.
+
+El identificador del sistema operativo se conserva tal como lo entregó el runtime: `Microsoft Windows 10.0.26300`. No se le asigna otro nombre.
+
+### Funcionalidades pendientes
+
+- Informe final por consola, con menú y presentación de una corrida, reutilizando el validador y estas mediciones.
