@@ -13,6 +13,8 @@ La aplicación es una consola en C# con cuatro capas separadas. Cada capa tiene 
 
 El modelo de una entrega está en `Modelos`: `Tramo`, `Escenario` y `ResultadoEntrega`. `Servicios/GeneradorEscenarios` crea los escenarios a partir de una semilla y del identificador de cada simulación. Esos escenarios se generan antes de ejecutarlos y sirven tanto para el recorrido secuencial como para el paralelo. Los cálculos de tiempo usan segundos enteros.
 
-`Servicios/SimulacionSecuencial` recorre una lista ya creada. No genera escenarios. `AcumuladorResultados` suma conteos y segundos en un `long`, y guarda el mínimo y el máximo. `ResultadoSimulacion` calcula después el promedio y los porcentajes. Una entrega de hasta 1800 segundos es rápida. Una entrega superior a 2700 segundos es demorada. El acumulador puede combinarse con otro para reutilizarlo en la versión paralela.
+`Servicios/SimulacionSecuencial` recorre una lista ya creada, de principio a fin. `Servicios/SimulacionParalela` reparte esa misma lista por entregas completas mediante `Parallel.For`. Ninguna de las dos genera escenarios ni vuelve a calcular el tráfico: ambas usan `Escenario.CalcularResultado` y `AcumuladorResultados.Agregar`.
 
-La ejecución paralela, la medición de tiempos y los informes todavía no están implementados. `CapaMediciones` y `CapaInformes` reservan esas capas. La bitácora está en `Documentacion/BitacoraDesarrollo.md`.
+`AcumuladorResultados` suma conteos y segundos en un `long`, y guarda el mínimo y el máximo. Cada trabajador paralelo tiene su propio acumulador. Al cerrar su partición, lo incorpora al acumulador global con `Combinar`, dentro de un `lock` que solo cubre esa unión. `ResultadoSimulacion` calcula el promedio y los porcentajes una sola vez, cuando el recorrido ya terminó. Una entrega de hasta 1800 segundos es rápida. Una entrega superior a 2700 segundos es demorada.
+
+La medición de tiempos y los informes todavía no están implementados. `CapaMediciones` y `CapaInformes` reservan esas capas. La bitácora está en `Documentacion/BitacoraDesarrollo.md`.
