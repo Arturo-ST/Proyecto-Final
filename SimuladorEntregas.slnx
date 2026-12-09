@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/CodigoFuente/">
+    <Project Path="CodigoFuente/SimuladorEntregas/SimuladorEntregas.csproj" />
+  </Folder>
+  <Folder Name="/Pruebas/">
+    <Project Path="Pruebas/SimuladorEntregas.Pruebas/SimuladorEntregas.Pruebas.csproj" />
+  </Folder>
+</Solution>
