@@ -11,6 +11,6 @@ public static class Programa
     public static void Main()
     {
         Console.WriteLine("Simulador de tiempos de entrega");
-        Console.WriteLine("El proyecto base está listo. La simulación todavía no está implementada.");
+        Console.WriteLine("La simulación secuencial ya está disponible. La ejecución paralela todavía no está implementada.");
     }
 }

@@ -2,7 +2,7 @@
 
 Proyecto final de Programación Paralela. La solución compara, en una etapa posterior, los tiempos de una simulación de entregas.
 
-El modelo de cada entrega ya está definido: tres tramos, tráfico reproducible y tiempo total en segundos enteros. La ejecución de la simulación todavía no está implementada.
+El modelo de cada entrega está definido: tres tramos, tráfico reproducible y tiempo total en segundos enteros. La simulación secuencial ya recorre escenarios generados de antemano y calcula sus indicadores. La ejecución paralela todavía no está implementada.
 
 ## Requisitos
 
@@ -20,6 +20,8 @@ SimuladorEntregas/
 │   └── Program.cs      Punto de entrada
 ├── Pruebas/SimuladorEntregas.Pruebas/
 ├── Documentacion/
+│   ├── Arquitectura.md
+│   └── BitacoraDesarrollo.md
 └── README.md
 ```
 
