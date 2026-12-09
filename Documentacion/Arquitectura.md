@@ -17,4 +17,6 @@ El modelo de una entrega está en `Modelos`: `Tramo`, `Escenario` y `ResultadoEn
 
 `AcumuladorResultados` suma conteos y segundos en un `long`, y guarda el mínimo y el máximo. Cada trabajador paralelo tiene su propio acumulador. Al cerrar su partición, lo incorpora al acumulador global con `Combinar`, dentro de un `lock` que solo cubre esa unión. `ResultadoSimulacion` calcula el promedio y los porcentajes una sola vez, cuando el recorrido ya terminó. Una entrega de hasta 1800 segundos es rápida. Una entrega superior a 2700 segundos es demorada.
 
+`Servicios/ValidadorResultados` compara los nueve indicadores numéricos de dos resultados. `DiferenciaResultado` guarda el nombre y los dos valores originales, y `ResultadoValidacion` informa si coinciden a partir de la lista de diferencias. La lista que recibe cada simulación es de solo lectura en la interfaz, pero no debe modificarse mientras dura el recorrido.
+
 La medición de tiempos y los informes todavía no están implementados. `CapaMediciones` y `CapaInformes` reservan esas capas. La bitácora está en `Documentacion/BitacoraDesarrollo.md`.

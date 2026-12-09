@@ -1,6 +1,6 @@
 # Bitácora de desarrollo
 
-Registro de las tres primeras etapas del simulador de tiempos de entrega. Sirve de base para el informe final.
+Registro de las etapas del simulador de tiempos de entrega. Sirve de base para el informe final.
 
 ## Etapa 1. Estructura del proyecto
 
@@ -201,7 +201,8 @@ El máximo de un `int` es `2147483647`. Si la suma usara `int`, el valor daría 
 
 ## Etapa 4. Simulación paralela
 
-Esta etapa está implementada en el trabajo local y todavía no tiene commit.
+Commit: `49f49647782afafacc8b010b63387ab99fbed4e8`  
+Mensaje: `funcionalidad: implementar simulacion paralela`
 
 ### Funcionalidades implementadas
 
@@ -290,7 +291,7 @@ La prueba matemática usa los mismos seis escenarios de la etapa 3. La versión 
 
 También se comparó la versión paralela con la secuencial en cero escenarios, un escenario, los límites de 30 y 45 minutos, 10000 escenarios, 100000 escenarios y un millón de entregas de 3000 segundos. En el millón, la cantidad fue `1000000` y la suma `3000000000`. Repetir la misma lista dio el mismo resultado. Dos semillas distintas coincidieron cada una con su recorrido secuencial. Los grados `-1`, `1`, `2` y `4` conservaron los indicadores. Los grados `0`, `-2` y `-100` se rechazaron. Dos llamadas concurrentes sobre la misma instancia no mezclaron sus listas. Combinar un acumulador vacío con uno que ya tiene datos no cambia esos datos.
 
-Las pruebas comprueban que la cantidad de entregas del resultado es igual al tamaño de la lista, así que no se pierden ni se duplican entregas. No se usa el tiempo de ejecución como criterio de aprobación.
+La igualdad entre la cantidad de entregas del resultado y el tamaño de la lista, junto con la coincidencia de sumas, mínimos y máximos, es evidencia de equivalencia entre las dos versiones. No demuestra por sí sola que cada posición de la lista se haya procesado exactamente una vez: un índice omitido y otro repetido pueden conservar el mismo total. `IReadOnlyList` solo ofrece una interfaz de lectura; no impide que otra referencia modifique la colección subyacente. Durante la simulación la lista y sus escenarios no deben cambiar. No se usa el tiempo de ejecución como criterio de aprobación.
 
 La compilación terminó con 0 advertencias y 0 errores. La suite completa aprobó 43 pruebas y no falló ninguna. Las 25 pruebas de las etapas anteriores siguen aprobadas.
 
@@ -306,3 +307,161 @@ El `lock` dura solo la unión de unos pocos enteros. El trabajo de cada entrega 
 - Cálculo de la aceleración entre la versión secuencial y la paralela.
 - Informe por consola de una corrida completa.
 - Esas mediciones son las que podrán decir si la versión paralela resulta más rápida.
+
+## Etapa 5. Validación de resultados
+
+Esta etapa está implementada en el trabajo local y todavía no tiene commit.
+
+### Objetivo de la validación
+
+Comprobar, antes de medir el rendimiento, que la simulación secuencial y la paralela producen los mismos indicadores cuando reciben la misma lista. El validador se puede usar después desde el programa principal. No se limita a un verdadero o falso: si hay discrepancias, identifica el indicador y los dos valores.
+
+Medir tiempos sin esta comprobación podría comparar ejecuciones que no calculan lo mismo.
+
+### Indicadores comparados
+
+`ValidadorResultados.Comparar` revisa siempre estos nueve indicadores, aunque ya haya encontrado diferencias:
+
+1. `CantidadEntregas`
+2. `SumaTotalSegundos`
+3. `TiempoMinimoSegundos`
+4. `TiempoMaximoSegundos`
+5. `CantidadEntregasHasta30Minutos`
+6. `CantidadEntregasSuperioresA45Minutos`
+7. `PromedioSegundos`
+8. `PorcentajeEntregasHasta30Minutos`
+9. `PorcentajeEntregasSuperioresA45Minutos`
+
+No compara `TextoPromedioSegundos` ni los porcentajes ya formateados. Tampoco se detiene en el promedio.
+
+### Igualdad exacta
+
+Los enteros y el `long` se comparan con igualdad exacta. Los `double` anulables también: o los dos son nulos, o los dos tienen el mismo valor. No se usa una tolerancia.
+
+Esa decisión es posible porque las dos simulaciones acumulan segundos enteros y calculan el promedio y los porcentajes una sola vez, al final, con las mismas operaciones. El orden de las particiones no cambia la suma entera, así que no se espera una diferencia de redondeo entre versiones.
+
+### Valores nulos
+
+Un indicador nulo no equivale a cero. En un resultado sin entregas, el mínimo, el máximo, el promedio y los porcentajes son nulos, mientras la suma es cero. Si la otra simulación tiene una entrega de cero segundos, la suma puede coincidir y, aun así, el mínimo nulo queda registrado como distinto del mínimo cero.
+
+`DiferenciaResultado` guarda los valores originales en `object?`, sin pasarlos por el formato de dos decimales. Ese tipo admite el valor tal como sale del indicador, incluido el nulo. El validador solo deposita ahí números y nulos: enteros, `long` y `double`. No usa el contenedor para textos de presentación.
+
+### Detección y registro
+
+`ResultadoValidacion` guarda la cantidad de indicadores comparados y una copia de solo lectura de las diferencias. `Coinciden` es verdadero solo cuando esa colección está vacía. `CantidadDiferencias` es el tamaño de la colección. No hay un segundo campo que pueda contradecir esos datos.
+
+### Integridad del recorrido
+
+Además de los agregados, las pruebas usan `ListaInstrumentadaDeEscenarios`, que existe solo en el proyecto de pruebas. El enumerador cuenta el recorrido secuencial y el indexador cuenta el recorrido paralelo. Cada incremento usa `Interlocked.Increment`. La preparación de la lista y la lectura posterior de los contadores no pasan por esos dos caminos, así que no suman accesos de más.
+
+Con 10000 escenarios, la versión secuencial y la paralela con grados `-1`, `1`, `2` y `4` accedieron a cada índice exactamente una vez. No hubo posiciones omitidas ni repetidas, y el total de accesos fue 10000 en cada ejecución. Cada simulación usó su propia lista instrumentada.
+
+Esta prueba verifica el acceso a cada posición. Junto con la revisión del código y la equivalencia de los indicadores, es evidencia adicional de integridad. No sustituye a esa equivalencia: acceder una vez a un índice no dice, por sí solo, que su tiempo se haya acumulado bien.
+
+### Resultados reales
+
+Semilla fija: `2026`. Para cada tamaño se generó una sola lista y se ejecutaron con ella las dos simulaciones. Los nueve indicadores coincidieron. En los tres casos el validador comparó 9 indicadores, encontró 0 diferencias y el estado de validación fue coincidente.
+
+Los porcentajes y el promedio que se muestran primero son el valor almacenado. Entre paréntesis queda el texto de dos decimales, que no participa en la comparación.
+
+| Indicador | 10000 | 100000 | 1000000 |
+| --- | ---: | ---: | ---: |
+| Cantidad de entregas | 10000 | 100000 | 1000000 |
+| Suma total de segundos | 18799560 | 187614300 | 1875230250 |
+| Tiempo mínimo | 1500 | 1500 | 1500 |
+| Tiempo máximo | 3000 | 3000 | 3000 |
+| Promedio almacenado | 1879.956 | 1876.143 | 1875.23025 |
+| Promedio con dos decimales | 1879.96 | 1876.14 | 1875.23 |
+| Entregas de hasta 30 minutos | 4642 | 46707 | 467937 |
+| Porcentaje almacenado de rápidas | 46.42 | 46.707 | 46.7937 |
+| Porcentaje de rápidas con dos decimales | 46.42% | 46.71% | 46.79% |
+| Entregas superiores a 45 minutos | 68 | 678 | 7027 |
+| Porcentaje almacenado de demoradas | 0.6799999999999999 | 0.6779999999999999 | 0.7027 |
+| Porcentaje de demoradas con dos decimales | 0.68% | 0.68% | 0.70% |
+| Indicadores comparados | 9 | 9 | 9 |
+| Diferencias | 0 | 0 | 0 |
+| Validación | coinciden | coinciden | coinciden |
+
+El porcentaje almacenado de entregas demoradas en 10000 y 100000 escenarios es el `double` que queda después de dividir el conteo por el total. Su texto de dos decimales es `0.68%` en ambos tamaños, pero los valores guardados no son idénticos entre sí: `0.6799999999999999` corresponde a 68 de 10000, y `0.6779999999999999` a 678 de 100000.
+
+### Distribución de las entregas
+
+La cantidad intermedia se obtiene restando las entregas rápidas y las demoradas de la cantidad total. No es un indicador que guarde `ResultadoSimulacion`. Su porcentaje usa la misma operación que los otros: `(double)conteo / cantidad * 100.0`. Las filas de porcentaje muestran primero ese `double` y después el texto de dos decimales.
+
+| Categoría | 10000 | 100000 | 1000000 |
+| --- | ---: | ---: | ---: |
+| Entregas de hasta 30 minutos | 4642 | 46707 | 467937 |
+| Porcentaje almacenado de hasta 30 minutos | 46.42 | 46.707 | 46.7937 |
+| Texto de hasta 30 minutos | 46.42% | 46.71% | 46.79% |
+| Entregas superiores a 30 minutos y hasta 45 minutos | 5290 | 52615 | 525036 |
+| Porcentaje calculado de ese intervalo | 52.900000000000006 | 52.615 | 52.50359999999999 |
+| Texto de ese intervalo | 52.90% | 52.62% | 52.50% |
+| Entregas superiores a 45 minutos | 68 | 678 | 7027 |
+| Porcentaje almacenado de superiores a 45 minutos | 0.6799999999999999 | 0.6779999999999999 | 0.7027 |
+| Texto de superiores a 45 minutos | 0.68% | 0.68% | 0.70% |
+
+En cada tamaño, las tres cantidades suman el total de entregas.
+
+El promedio de duración de una entrega, expresado en minutos, es el promedio almacenado en segundos dividido entre 60. Describe cuánto dura una entrega. No es el tiempo de ejecución del programa: ese tiempo todavía no se ha medido.
+
+| Duración media de una entrega | 10000 | 100000 | 1000000 |
+| --- | ---: | ---: | ---: |
+| Promedio almacenado en segundos | 1879.956 | 1876.143 | 1875.23025 |
+| Promedio en minutos | 31.3326 | 31.26905 | 31.2538375 |
+| Texto de dos decimales en minutos | 31.33 | 31.27 | 31.25 |
+
+### Comparación con el valor esperado teórico
+
+El tiempo base de una entrega son 25 minutos. El tráfico de cada tramo sale de un rango uniforme de 0 a 99: normal con probabilidad 60% y multiplicador 1, moderado con probabilidad 30% y multiplicador 1.5, y congestionado con probabilidad 10% y multiplicador 2.
+
+El valor esperado teórico de la duración es:
+
+E[T] = 25 × (0.60 × 1 + 0.30 × 1.5 + 0.10 × 2)
+
+E[T] = 31.25 minutos.
+
+Con un millón de escenarios y la semilla 2026, el promedio experimental de la duración de una entrega fue 31.2538375 minutos. La diferencia absoluta respecto del valor esperado es 0.0038375 minutos, equivalente a 0.23025 segundos. El error relativo porcentual es 0.01228%.
+
+La cercanía de ambos resultados es evidencia complementaria de consistencia estadística con el modelo probabilístico. Esta comparación no demuestra por sí sola la corrección absoluta del simulador.
+
+Ese promedio es tiempo simulado de entrega. El tiempo computacional de ejecución todavía no se ha medido.
+
+La prueba de los seis escenarios no usa semilla: esos escenarios se construyen a mano. Volvió a dar 6 entregas, 13920 segundos, mínimo 1500, máximo 3000, promedio 2320, 2 rápidas, 2 demoradas y porcentajes cuyo texto es `33.33%`. El validador devolvió coincidencia, 9 indicadores y 0 diferencias.
+
+### Archivos creados y modificados
+
+- Creados: `Modelos/DiferenciaResultado.cs`, `Modelos/ResultadoValidacion.cs`, `Servicios/ValidadorResultados.cs`, `Pruebas/PruebaValidadorResultados.cs` y `Pruebas/ListaInstrumentadaDeEscenarios.cs`.
+- Modificados: `Documentacion/BitacoraDesarrollo.md`, `Documentacion/Arquitectura.md` y `README.md`.
+- `SimulacionSecuencial` y `SimulacionParalela` no cambiaron. No se añadió instrumentación al código de producción.
+
+### Pruebas ejecutadas
+
+- Resultados iguales y los seis escenarios matemáticos.
+- Una diferencia en el mínimo, con el resto de indicadores iguales.
+- Varias diferencias a la vez, incluidas las de un porcentaje derivado.
+- Promedios cuyo texto de dos decimales coincide y cuyo valor almacenado no.
+- Dos resultados vacíos.
+- Un resultado vacío frente a una entrega de cero segundos, para separar el nulo del cero.
+- Argumentos nulos.
+- Colección de diferencias que no se puede modificar desde fuera.
+- 10000, 100000 y 1000000 de escenarios con la semilla 2026.
+- Semillas 2026 y 7.
+- Grados máximos `-1`, `1`, `2` y `4`.
+- Integridad del recorrido secuencial y paralelo sobre 10000 posiciones.
+
+### Resultados de compilación
+
+La compilación terminó con 0 advertencias y 0 errores. La suite completa aprobó 66 pruebas y no falló ninguna. Las 43 pruebas anteriores siguen aprobadas. Ninguna prueba usa el tiempo de ejecución como criterio.
+
+### Observaciones
+
+La lista instrumentada cuenta accesos, no demuestra sola la corrección aritmética. Por eso se mantiene junto a la comparación de los nueve indicadores.
+
+`IReadOnlyList` no congela la lista original. Quien llama a `Ejecutar` debe entregar una colección que no se modifique mientras corre la simulación.
+
+### Funcionalidades pendientes
+
+- Medición del tiempo de ejecución con cronómetro.
+- Cálculo de la aceleración y de la eficiencia.
+- Informe por consola de una corrida completa, reutilizando este validador.
+- Esas mediciones quedan para después de haber comprobado que los resultados coinciden.
