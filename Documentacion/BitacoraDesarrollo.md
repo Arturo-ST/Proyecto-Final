@@ -679,7 +679,9 @@ El identificador del sistema operativo se conserva tal como lo entregó el runti
 
 ## Etapa 7. Presentación de resultados e interfaz de consola
 
-Esta etapa está implementada en el trabajo local y todavía no tiene commit.
+Commit: `a27af5e392c7e888dc0777da776969bb6754f3e7`
+
+Mensaje: `funcionalidad: implementar presentacion de resultados`
 
 ### Objetivo
 
@@ -1246,3 +1248,154 @@ Una corrida del menú es una sola ejecución. Sus milisegundos pueden quedar por
 La creación exclusiva impide reemplazar un CSV que ya existe. Si la escritura se interrumpe después de abrir un archivo, ese archivo puede quedar incompleto. No se borra ni se sustituye. La siguiente ejecución encuentra el nombre ocupado, informa el error y elige otro destino cuando el protector arma una carpeta nueva. `IOException` y `UnauthorizedAccessException` siguen siendo excepciones distintas.
 
 Queda pendiente el fortalecimiento general de las pruebas, previsto para la etapa 8. Esta etapa no lo implementa.
+
+## Etapa 8. Fortalecimiento de pruebas automatizadas
+
+Esta etapa está implementada en el trabajo local y todavía no tiene commit. El mensaje previsto es `pruebas: fortalecer cobertura y validacion integral`.
+
+### Objetivo
+
+Revisar las 126 pruebas publicadas, cubrir los comportamientos que faltaban y dejar el sistema listo para el informe académico. No se cambia el modelo, no se rediseña la consola y no se repiten las 105 mediciones ni las cuatro demostraciones.
+
+### Auditoría de las 126 pruebas
+
+La partida fue `main` limpia, HEAD `a27af5e392c7e888dc0777da776969bb6754f3e7`, compilación Release sin advertencias y 126 pruebas aprobadas. El detalle por archivo está en `Documentacion/PlanDePruebas.md`. En resumen: 1 de estructura, 8 de tiempos, 6 del generador, 10 de la simulación secuencial, 18 de la paralela, 23 del validador, 25 de mediciones y 35 de presentación.
+
+Ya estaban cubiertos la mediana par e impar, las cinco muestras, el calentamiento, la rotación, el speedup menor, igual y mayor que 1, la reducción negativa, el denominador cero y la eficiencia superior a 100 calculada con la fórmula estática. No se duplicaron.
+
+### Matriz de cobertura funcional
+
+| Componente | Ya evaluado | Hueco cerrado en esta etapa |
+| --- | --- | --- |
+| Tráfico | Seis combinaciones y bordes de nivel | Las 27 combinaciones, con referencia independiente |
+| Probabilidad | El valor esperado 31.25 minutos, como contraste de la etapa 5 | Las 27 probabilidades, su suma y las tres clases |
+| Generador | Misma semilla, lote y orden | Semillas extremas, cantidad 0 o negativa, concurrencia |
+| Acumulador y secuencial | Vacío, una entrega, límites, suma en `long` | Nulos, clases uniformes, orden de combinación, invariantes |
+| Paralela | Equivalencia, grados habituales, dos ejecuciones a la vez | Grado mayor que la lista, reparto no uniforme, `int.MinValue` |
+| Validador | Mínimo aislado, texto de dos decimales, nulo y cero | Máximo aislado y pares que el modelo no separa |
+| Medidor | Estadísticas y una corrida válida pequeña | Plan inválido y discrepancia en calentamiento o en una repetición |
+| CSV | No sobrescribir, parcial, permisos | Formato, cultura, escapado, nulo y semilla única |
+| Entorno | Valores guardados el 9 de diciembre | Tiempo máximo y drenaje de stderr |
+| Integración | Menú y opción 5 | Simulación de 12 presentada y experimento de 6 exportado |
+
+### Las 27 combinaciones
+
+La referencia de la prueba aplica 1, `(tiempo * 3) / 2` y 2 sobre 480, 720 y 300 segundos. No usa `CalcularResultado` para obtener a la vez el esperado y el observado. El observado sale del escenario. N, M y C son normal, moderado y congestionado. R es rápida (hasta 1800), I es intermedia (más de 1800 y hasta 2700) y D es demorada (más de 2700).
+
+| Tramos | Segundos | Total | Probabilidad | Clase |
+| --- | --- | ---: | ---: | --- |
+| N N N | 480 + 720 + 300 | 1500 | 0.216 | R |
+| N N M | 480 + 720 + 450 | 1650 | 0.108 | R |
+| N N C | 480 + 720 + 600 | 1800 | 0.036 | R |
+| N M N | 480 + 1080 + 300 | 1860 | 0.108 | I |
+| N M M | 480 + 1080 + 450 | 2010 | 0.054 | I |
+| N M C | 480 + 1080 + 600 | 2160 | 0.018 | I |
+| N C N | 480 + 1440 + 300 | 2220 | 0.036 | I |
+| N C M | 480 + 1440 + 450 | 2370 | 0.018 | I |
+| N C C | 480 + 1440 + 600 | 2520 | 0.006 | I |
+| M N N | 720 + 720 + 300 | 1740 | 0.108 | R |
+| M N M | 720 + 720 + 450 | 1890 | 0.054 | I |
+| M N C | 720 + 720 + 600 | 2040 | 0.018 | I |
+| M M N | 720 + 1080 + 300 | 2100 | 0.054 | I |
+| M M M | 720 + 1080 + 450 | 2250 | 0.027 | I |
+| M M C | 720 + 1080 + 600 | 2400 | 0.009 | I |
+| M C N | 720 + 1440 + 300 | 2460 | 0.018 | I |
+| M C M | 720 + 1440 + 450 | 2610 | 0.009 | I |
+| M C C | 720 + 1440 + 600 | 2760 | 0.003 | D |
+| C N N | 960 + 720 + 300 | 1980 | 0.036 | I |
+| C N M | 960 + 720 + 450 | 2130 | 0.018 | I |
+| C N C | 960 + 720 + 600 | 2280 | 0.006 | I |
+| C M N | 960 + 1080 + 300 | 2340 | 0.018 | I |
+| C M M | 960 + 1080 + 450 | 2490 | 0.009 | I |
+| C M C | 960 + 1080 + 600 | 2640 | 0.003 | I |
+| C C N | 960 + 1440 + 300 | 2700 | 0.006 | I |
+| C C M | 960 + 1440 + 450 | 2850 | 0.003 | D |
+| C C C | 960 + 1440 + 600 | 3000 | 0.001 | D |
+
+La suma de las probabilidades es 1. El tiempo esperado, bajo independencia de los tramos, es 1875 segundos, 31.25 minutos. La probabilidad de hasta 30 minutos es 0.468. La de más de 30 y hasta 45 es 0.525. La de más de 45 es 0.007. El mínimo del modelo es 1500 segundos y el máximo es 3000. 1800 cuenta como rápida. 2700 no cuenta como demorada.
+
+### Comparación con los históricos de la semilla 2026
+
+No se volvió a simular. Se usaron los agregados ya publicados. La diferencia del promedio es absoluta, en segundos. La de los porcentajes está en puntos porcentuales (observado menos teórico). No se afirma independencia estadística perfecta. No hay una tolerancia aleatoria: la prueba comprueba la aritmética de esas cifras fijas. La tolerancia numérica del validador sigue siendo la igualdad exacta y no se mezcla con esta comparación.
+
+| Entregas | Promedio publicado | Diferencia absoluta | Rápidas | Puntos | Intermedias | Puntos | Demoradas | Puntos |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 10000 | 1879.956 s | 4.956 s | 46.42 % | -0.38 | 52.90 % | 0.40 | 0.68 % | -0.02 |
+| 100000 | 1876.143 s | 1.143 s | 46.707 % | -0.093 | 52.615 % | 0.115 | 0.678 % | -0.022 |
+| 1000000 | 1875.23025 s | 0.23025 s | 46.7937 % | -0.0063 | 52.5036 % | 0.0036 | 0.7027 % | 0.0027 |
+
+Los conteos publicados que producen esos porcentajes son 4642 y 68; 46707 y 678; 467937 y 7027. Las intermedias son el resto.
+
+### Indicadores que no se separan
+
+El promedio se calcula con la suma y la cantidad. Cada porcentaje se calcula con su conteo y la cantidad. Una prueba construye resultados en los que solo cambia la suma y comprueba que el validador registra la suma y el promedio, no el resto. Otra hace lo mismo con el conteo de rápidas y su porcentaje, y otra con el de demoradas. Si cambia la cantidad y el conteo de rápidas se mantiene, el porcentaje sí cambia, porque cambia el denominador. El máximo sí puede diferir solo cuando la suma y la clasificación se conservan: 2000, 2100 y 2600 frente a 2000, 2200 y 2500.
+
+### Correcciones
+
+`InformacionEntorno.EjecutarProceso` leía stdout hasta el final y solo después llamaba a `WaitForExit`. El tiempo máximo no corría mientras esa lectura esperaba, y stderr no se consumía. Ahora ambas salidas se leen a la vez. Si el proceso supera el tiempo, se termina. La espera posterior, para acabar de leer y liberar el proceso, también está acotada: son 2000 milisegundos. El tiempo total del método puede ser mayor que el tiempo máximo del proceso. Un fallo o una salida vacía devuelven nulo, y la captura lo deja como no disponible. En Windows las pruebas usan `cmd.exe`. En otros sistemas usan `/bin/sh` cuando ese archivo existe. No usan PowerShell ni un procesador concreto. El techo de la prueba de tiempo incluye lecturas y limpieza; no mide el simulador ni equivale al tiempo máximo pedido.
+
+`entorno.csv` escribía semilla y repeticiones en el encabezado y otra vez dentro de los datos del entorno. Las exportaciones nuevas omiten esa segunda copia. El archivo del 9 de diciembre de 2026 sigue igual. Su SHA-256 no cambió.
+
+`Campo` no citaba un valor que solo tuviera un retorno de carro. Ahora lo cita, junto con la coma, la comilla y el salto de línea.
+
+`Convert.ToString(valor, cultura)` devuelve cadena vacía cuando el valor es nulo, así que `?? "nulo"` no actuaba. El escritor ahora distingue el nulo antes de convertirlo. Los CSV históricos no tienen `fallos-validacion.csv`.
+
+`MedidorRendimiento` recibe un delegado opcional. Si es nulo, siguen `SimulacionSecuencial` y `SimulacionParalela`. Una prueba lo usa para devolver un resultado vacío en el calentamiento o en la primera repetición medida. En ambos casos el experimento queda no aprobado, no se agregan filas de ese tamaño y no se publica speedup. Los algoritmos de simulación no se modificaron.
+
+La ronda ya no busca la configuración con `ReferenceEquals`. Cada posición del plan tiene su lista de muestras, así que repetir la misma instancia no mezcla los tiempos. Dos instancias distintas del mismo grado siguen produciendo dos filas. Una configuración nula lanza `ArgumentException` con el mensaje de que el plan no puede contener configuraciones nulas, y lo hace antes de medir.
+
+El escritor tiene una prueba cuyo único carácter especial es un retorno de carro. Otra exporta un fallo de cantidad, sin diferencias de indicador: `CantidadCoincide` queda en `No`, el indicador en `Ninguno` y los dos valores en `No aplicable`. Esas pruebas usan directorios temporales.
+
+### Pruebas incorporadas
+
+Son 76 casos nuevos. La suite pasa de 126 a 202. Las 27 combinaciones, la distribución teórica, la comparación con los agregados históricos, las 105 mediciones, las cuatro demostraciones, la distinción entre duración simulada y tiempo computacional, y las limitaciones metodológicas de las etapas anteriores se conservan.
+
+- `PruebaCombinacionesDeTrafico`: 30. Las 27 combinaciones, los extremos 1500 y 3000, la distribución y la comparación histórica.
+- `PruebaExtremosDeGeneracion`: 9.
+- `PruebaExtremosDeSimulacion`: 9.
+- `PruebaIndicadoresRelacionados`: 5.
+- `PruebaMedidorDeExtremos`: 8.
+- `PruebaEscritorResultadosCsv`: 6.
+- `PruebaInformacionEntorno`: 7.
+- `PruebaIntegracionDeFlujos`: 2.
+
+### Cobertura
+
+Con `coverlet.collector` 6.0.4, ya referenciado, y sin paquetes nuevos:
+
+- Líneas: 91.10 % (1280 de 1405; tasa 0.9110).
+- Ramas: 81.06 % (501 de 618; tasa 0.8106).
+
+`GeneradorEscenarios`, `SimulacionSecuencial`, `SimulacionParalela`, `ValidadorResultados`, `AcumuladorResultados` y `EstadisticasMedicion` quedaron en tasa de líneas 1. `Program.Main` quedó en 0: las pruebas llaman al menú y a `--medir` sin abrir el proceso. La clase `InformacionEntorno` quedó en tasa de líneas 0.5578 porque `Capturar` y las consultas al equipo no se ejecutan. `ParametrosDeConsola` solo tiene constantes. No se buscó el 100 %. El reporte no se publica.
+
+### Compilación y estabilidad
+
+Release: 0 advertencias y 0 errores. La ejecución posterior a esa compilación aprobó 202, con 0 fallidas y 0 omitidas, en 3 s. Tres ejecuciones seguidas, sin recompilar entre ellas, repitieron 202 aprobadas, 0 fallidas y 0 omitidas, con 3 s informados por xUnit en cada una.
+
+Debug: 0 advertencias y 0 errores. 202 aprobadas, 0 fallidas, 0 omitidas, duración informada de 4 s.
+
+No hubo fallos intermitentes. Esas duraciones no describen el rendimiento de los algoritmos.
+
+### Limitaciones
+
+Sigue sin probarse cada rechazo de constructor (cantidad negativa de indicadores, nombre vacío, más diferencias que indicadores). `Capturar` depende del equipo y no se fuerza. Contar accesos no sustituye una prueba formal de ausencia de carreras. La comparación teórica no es una prueba de independencia estadística. El tiempo máximo de un proceso auxiliar no es el tiempo total del método, porque la limpieza añade una espera acotada.
+
+Queda pendiente el informe académico definitivo, previsto para la etapa 9. Esta etapa no lo redacta.
+
+### Archivos
+
+Creados:
+
+- `Pruebas/SimuladorEntregas.Pruebas/PruebaCombinacionesDeTrafico.cs`
+- `Pruebas/SimuladorEntregas.Pruebas/PruebaExtremosDeGeneracion.cs`
+- `Pruebas/SimuladorEntregas.Pruebas/PruebaExtremosDeSimulacion.cs`
+- `Pruebas/SimuladorEntregas.Pruebas/PruebaIndicadoresRelacionados.cs`
+- `Pruebas/SimuladorEntregas.Pruebas/PruebaMedidorDeExtremos.cs`
+- `Pruebas/SimuladorEntregas.Pruebas/PruebaEscritorResultadosCsv.cs`
+- `Pruebas/SimuladorEntregas.Pruebas/PruebaInformacionEntorno.cs`
+- `Pruebas/SimuladorEntregas.Pruebas/PruebaIntegracionDeFlujos.cs`
+- `Documentacion/PlanDePruebas.md`
+
+Modificados: `CodigoFuente/SimuladorEntregas/Mediciones/EscritorResultadosCsv.cs`, `CodigoFuente/SimuladorEntregas/Mediciones/InformacionEntorno.cs`, `CodigoFuente/SimuladorEntregas/Mediciones/MedidorRendimiento.cs`, `CodigoFuente/SimuladorEntregas/SimuladorEntregas.csproj`, `README.md`, `Documentacion/Arquitectura.md` y `Documentacion/BitacoraDesarrollo.md`.
+
+No se eliminó ningún archivo. No se modificaron `SimulacionSecuencial.cs`, `SimulacionParalela.cs`, `mediciones.csv` ni `entorno.csv`.

@@ -24,7 +24,8 @@ public sealed class MedidorRendimiento
         int semilla = SemillaDeReferencia,
         IReadOnlyList<ConfiguracionMedicion>? configuraciones = null,
         Func<double>? duracionControlada = null,
-        bool capturarEntorno = true)
+        bool capturarEntorno = true,
+        Func<ConfiguracionMedicion, IReadOnlyList<Escenario>, ResultadoSimulacion>? ejecutarControlado = null)
     {
         ArgumentNullException.ThrowIfNull(cantidades);
 
@@ -39,10 +40,7 @@ public sealed class MedidorRendimiento
         }
 
         IReadOnlyList<ConfiguracionMedicion> plan = configuraciones ?? ConfiguracionMedicion.CrearPlan(Environment.ProcessorCount);
-        if (plan.Count == 0 || plan.Count(configuracion => configuracion.EsSecuencial) != 1)
-        {
-            throw new ArgumentException("El plan debe incluir exactamente una configuración secuencial.", nameof(configuraciones));
-        }
+        ExigirPlanValido(plan);
 
         foreach (int cantidad in cantidades)
         {
@@ -61,7 +59,7 @@ public sealed class MedidorRendimiento
 
         foreach (int cantidad in cantidades)
         {
-            if (!MedirTamano(cantidad, semilla, repeticiones, plan, duracionControlada, mediciones, fallos))
+            if (!MedirTamano(cantidad, semilla, repeticiones, plan, duracionControlada, ejecutarControlado, mediciones, fallos))
             {
                 break;
             }
@@ -76,6 +74,7 @@ public sealed class MedidorRendimiento
         int repeticiones,
         IReadOnlyList<ConfiguracionMedicion> plan,
         Func<double>? duracionControlada,
+        Func<ConfiguracionMedicion, IReadOnlyList<Escenario>, ResultadoSimulacion>? ejecutarControlado,
         List<ResultadoMedicion> mediciones,
         List<FalloValidacion> fallos)
     {
@@ -93,7 +92,7 @@ public sealed class MedidorRendimiento
                 continue;
             }
 
-            ResultadoSimulacion calentamiento = Ejecutar(configuracion, escenarios);
+            ResultadoSimulacion calentamiento = Ejecutar(configuracion, escenarios, ejecutarControlado);
             if (!RegistrarSiFalla(referencia, calentamiento, cantidad, configuracion, repeticion: null, "Calentamiento", fallos))
             {
                 return false;
@@ -108,11 +107,10 @@ public sealed class MedidorRendimiento
 
         for (int ronda = 0; ronda < repeticiones; ronda++)
         {
-            IReadOnlyList<ConfiguracionMedicion> orden = OrdenDeRonda(plan, ronda);
-            foreach (ConfiguracionMedicion configuracion in orden)
+            foreach (int indice in PosicionesDeRonda(plan.Count, ronda))
             {
-                int indice = IndiceDe(plan, configuracion);
-                ResultadoSimulacion resultado = MedirEjecucion(configuracion, escenarios, duracionControlada, out double milisegundos);
+                ConfiguracionMedicion configuracion = plan[indice];
+                ResultadoSimulacion resultado = MedirEjecucion(configuracion, escenarios, duracionControlada, ejecutarControlado, out double milisegundos);
                 if (!RegistrarSiFalla(referencia, resultado, cantidad, configuracion, ronda + 1, "Medición", fallos))
                 {
                     return false;
@@ -168,24 +166,37 @@ public sealed class MedidorRendimiento
         ConfiguracionMedicion configuracion,
         IReadOnlyList<Escenario> escenarios,
         Func<double>? duracionControlada,
+        Func<ConfiguracionMedicion, IReadOnlyList<Escenario>, ResultadoSimulacion>? ejecutarControlado,
         out double milisegundos)
     {
         if (duracionControlada is not null)
         {
-            ResultadoSimulacion controlado = Ejecutar(configuracion, escenarios);
+            ResultadoSimulacion controlado = Ejecutar(configuracion, escenarios, ejecutarControlado);
             milisegundos = duracionControlada();
             return controlado;
         }
 
         var reloj = Stopwatch.StartNew();
-        ResultadoSimulacion resultado = Ejecutar(configuracion, escenarios);
+        ResultadoSimulacion resultado = Ejecutar(configuracion, escenarios, ejecutarControlado);
         reloj.Stop();
         milisegundos = reloj.Elapsed.TotalMilliseconds;
         return resultado;
     }
 
-    private ResultadoSimulacion Ejecutar(ConfiguracionMedicion configuracion, IReadOnlyList<Escenario> escenarios)
+    /// <summary>
+    /// El delegado existe para que una prueba sustituya el resultado sin alterar los algoritmos.
+    /// La aplicación lo deja en nulo y usa las simulaciones reales.
+    /// </summary>
+    private ResultadoSimulacion Ejecutar(
+        ConfiguracionMedicion configuracion,
+        IReadOnlyList<Escenario> escenarios,
+        Func<ConfiguracionMedicion, IReadOnlyList<Escenario>, ResultadoSimulacion>? ejecutarControlado)
     {
+        if (ejecutarControlado is not null)
+        {
+            return ejecutarControlado(configuracion, escenarios);
+        }
+
         if (configuracion.EsSecuencial)
         {
             return _secuencial.Ejecutar(escenarios);
@@ -194,30 +205,36 @@ public sealed class MedidorRendimiento
         return _paralela.Ejecutar(escenarios, configuracion.GradoMaximoParalelismo!.Value);
     }
 
-    private static IReadOnlyList<ConfiguracionMedicion> OrdenDeRonda(IReadOnlyList<ConfiguracionMedicion> plan, int ronda)
-    {
-        int cantidad = plan.Count;
-        int inicio = ronda % cantidad;
-        var orden = new ConfiguracionMedicion[cantidad];
-        for (int desplazamiento = 0; desplazamiento < cantidad; desplazamiento++)
-        {
-            orden[desplazamiento] = plan[(inicio + desplazamiento) % cantidad];
-        }
-
-        return orden;
-    }
-
-    private static int IndiceDe(IReadOnlyList<ConfiguracionMedicion> plan, ConfiguracionMedicion configuracion)
+    private static void ExigirPlanValido(IReadOnlyList<ConfiguracionMedicion> plan)
     {
         for (int indice = 0; indice < plan.Count; indice++)
         {
-            if (ReferenceEquals(plan[indice], configuracion))
+            if (plan[indice] is null)
             {
-                return indice;
+                throw new ArgumentException("El plan no puede contener configuraciones nulas.", "configuraciones");
             }
         }
 
-        throw new InvalidOperationException("La configuración de la ronda no pertenece al plan.");
+        if (plan.Count == 0 || plan.Count(configuracion => configuracion.EsSecuencial) != 1)
+        {
+            throw new ArgumentException("El plan debe incluir exactamente una configuración secuencial.", "configuraciones");
+        }
+    }
+
+    /// <summary>
+    /// Cada posición del plan tiene su propia lista de muestras.
+    /// Repetir la misma instancia no mezcla esas listas. Dos instancias distintas del mismo grado siguen siendo dos filas.
+    /// </summary>
+    private static int[] PosicionesDeRonda(int cantidad, int ronda)
+    {
+        int inicio = ronda % cantidad;
+        var posiciones = new int[cantidad];
+        for (int desplazamiento = 0; desplazamiento < cantidad; desplazamiento++)
+        {
+            posiciones[desplazamiento] = (inicio + desplazamiento) % cantidad;
+        }
+
+        return posiciones;
     }
 
     private static int IndiceSecuencial(IReadOnlyList<ConfiguracionMedicion> plan)

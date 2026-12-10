@@ -15,7 +15,7 @@ public sealed class InformacionEntorno
     public const string OrigenComando = "Comando del sistema";
     public const string OrigenNoDisponible = "No disponible";
 
-    private InformacionEntorno(IReadOnlyList<DatoEntorno> datos)
+    internal InformacionEntorno(IReadOnlyList<DatoEntorno> datos)
     {
         Datos = datos;
     }
@@ -121,19 +121,34 @@ public sealed class InformacionEntorno
         return EjecutarProceso("powershell", "-NoProfile -Command \"" + comando + "\"");
     }
 
-    private static string? EjecutarProceso(string archivo, string argumentos)
+    /// <summary>
+    /// Ejecuta un proceso auxiliar y devuelve su salida estándar, o nulo si no hay dato utilizable.
+    /// Lee stdout y stderr a la vez: si una se llena y nadie la consume, el proceso se bloquea
+    /// y el tiempo máximo no llega a evaluarse. Al agotar ese tiempo, el proceso se termina.
+    /// Después hay otra espera, también acotada, para terminar de leer y liberar el proceso.
+    /// Por eso el tiempo total del método puede superar el tiempo máximo indicado.
+    /// </summary>
+    internal static string? EjecutarProceso(string archivo, string argumentos, int tiempoMaximoMilisegundos = 20000)
     {
+        if (tiempoMaximoMilisegundos < 1)
+        {
+            throw new ArgumentOutOfRangeException(nameof(tiempoMaximoMilisegundos), tiempoMaximoMilisegundos, "El tiempo máximo debe ser positivo.");
+        }
+
+        Process? proceso = null;
         try
         {
-            using var proceso = new Process();
-            proceso.StartInfo = new ProcessStartInfo
+            proceso = new Process
             {
-                FileName = archivo,
-                Arguments = argumentos,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                UseShellExecute = false,
-                CreateNoWindow = true
+                StartInfo = new ProcessStartInfo
+                {
+                    FileName = archivo,
+                    Arguments = argumentos,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    UseShellExecute = false,
+                    CreateNoWindow = true
+                }
             };
 
             if (!proceso.Start())
@@ -141,24 +156,70 @@ public sealed class InformacionEntorno
                 return null;
             }
 
-            string salida = proceso.StandardOutput.ReadToEnd();
-            if (!proceso.WaitForExit(20000))
+            Task<string> salida = proceso.StandardOutput.ReadToEndAsync();
+            Task<string> error = proceso.StandardError.ReadToEndAsync();
+            if (!proceso.WaitForExit(tiempoMaximoMilisegundos))
             {
-                proceso.Kill(entireProcessTree: true);
+                TerminarProceso(proceso);
+                EsperarLecturas(salida, error);
                 return null;
             }
 
-            if (proceso.ExitCode != 0)
+            if (!proceso.WaitForExit(EsperaDeLimpiezaMilisegundos))
+            {
+                TerminarProceso(proceso);
+                EsperarLecturas(salida, error);
+                return null;
+            }
+
+            if (!EsperarLecturas(salida, error) || proceso.ExitCode != 0)
             {
                 return null;
             }
 
-            string texto = salida.Trim();
+            string texto = salida.Result.Trim();
             return texto.Length == 0 ? null : texto;
         }
-        catch (Exception excepcion) when (excepcion is InvalidOperationException or System.ComponentModel.Win32Exception)
+        catch (Exception excepcion) when (excepcion is InvalidOperationException or System.ComponentModel.Win32Exception or IOException)
         {
+            if (proceso is not null)
+            {
+                TerminarProceso(proceso);
+            }
+
             return null;
+        }
+        finally
+        {
+            proceso?.Dispose();
+        }
+    }
+
+    private static void TerminarProceso(Process proceso)
+    {
+        try
+        {
+            if (!proceso.HasExited)
+            {
+                proceso.Kill(entireProcessTree: true);
+            }
+        }
+        catch (Exception excepcion) when (excepcion is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException)
+        {
+        }
+    }
+
+    private const int EsperaDeLimpiezaMilisegundos = 2000;
+
+    private static bool EsperarLecturas(Task salida, Task error)
+    {
+        try
+        {
+            return Task.WhenAll(salida, error).Wait(EsperaDeLimpiezaMilisegundos);
+        }
+        catch (AggregateException)
+        {
+            return false;
         }
     }
 }

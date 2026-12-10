@@ -7,6 +7,8 @@ namespace SimuladorEntregas.Mediciones;
 /// Guarda el experimento en CSV con punto decimal, independiente de la configuración regional.
 /// Cada archivo se abre con FileMode.CreateNew. Si ya existe, no se reemplaza.
 /// Si la escritura del contenido falla después de abrir el archivo, ese archivo puede quedar incompleto: no se borra ni se sustituye.
+/// Semilla y repeticiones se escriben una vez: el entorno también las trae y no se repiten.
+/// Un campo con coma, comilla, salto de línea o retorno de carro se encierra entre comillas.
 /// </summary>
 public static class EscritorResultadosCsv
 {
@@ -149,6 +151,11 @@ public static class EscritorResultadosCsv
 
         foreach (DatoEntorno dato in experimento.Entorno.Datos)
         {
+            if (dato.Nombre is "Semilla" or "Repeticiones")
+            {
+                continue;
+            }
+
             texto.AppendLine(string.Join(",", Campo(dato.Nombre), Campo(dato.Valor), Campo(dato.Origen)));
         }
 
@@ -186,12 +193,22 @@ public static class EscritorResultadosCsv
                     Campo(repeticion),
                     Campo(fallo.CantidadCoincide ? "Sí" : "No"),
                     Campo(diferencia.NombreIndicador),
-                    Campo(Convert.ToString(diferencia.ValorSecuencial, Cultura) ?? "nulo"),
-                    Campo(Convert.ToString(diferencia.ValorParalelo, Cultura) ?? "nulo")));
+                    Campo(TextoValor(diferencia.ValorSecuencial)),
+                    Campo(TextoValor(diferencia.ValorParalelo))));
             }
         }
 
         return texto.ToString();
+    }
+
+    private static string TextoValor(object? valor)
+    {
+        if (valor is null)
+        {
+            return "nulo";
+        }
+
+        return Convert.ToString(valor, Cultura) ?? "nulo";
     }
 
     private static string Opcional(double? valor)
@@ -206,7 +223,10 @@ public static class EscritorResultadosCsv
 
     private static string Campo(string valor)
     {
-        if (valor.Contains('"', StringComparison.Ordinal) || valor.Contains(',', StringComparison.Ordinal) || valor.Contains('\n', StringComparison.Ordinal))
+        if (valor.Contains('"', StringComparison.Ordinal)
+            || valor.Contains(',', StringComparison.Ordinal)
+            || valor.Contains('\n', StringComparison.Ordinal)
+            || valor.Contains('\r', StringComparison.Ordinal))
         {
             return "\"" + valor.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
         }

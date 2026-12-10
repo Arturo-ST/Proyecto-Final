@@ -64,3 +64,7 @@ Si esa carpeta es `Documentacion/Resultados`, o si ya contiene `mediciones.csv`,
 ```console
 dotnet test
 ```
+
+La estrategia, la matriz de cobertura y las pruebas agregadas en la etapa 8 están en `Documentacion/PlanDePruebas.md`.
+
+Las exportaciones nuevas de `entorno.csv` escriben la semilla y las repeticiones una sola vez. El `entorno.csv` del 9 de diciembre de 2026 conserva la repetición de esas dos filas y no se reescribe. Un valor nulo en `fallos-validacion.csv` se escribe como `nulo`. Un campo con retorno de carro se encierra entre comillas.
