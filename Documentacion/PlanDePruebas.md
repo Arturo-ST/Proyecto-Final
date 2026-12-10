@@ -93,3 +93,11 @@ Tres ejecuciones consecutivas en Release, sin recompilar entre ellas: 202 aproba
 Debug: compilación con 0 advertencias y 0 errores. 202 aprobadas, 0 fallidas, 0 omitidas, duración informada de 4 s.
 
 No apareció una prueba intermitente.
+
+## Consolidación de la etapa 9
+
+La etapa 8 incorporó 76 pruebas. La suite pasó de 126 a 202. En la verificación inicial de la etapa 9, Release compiló con 0 advertencias y 0 errores, y `dotnet test -c Release --no-build` aprobó 202, con 0 fallidas y 0 omitidas.
+
+Las tasas instrumentales reportadas por coverlet siguen siendo las de la etapa 8: líneas 0.9110 y ramas 0.8106. Esas tasas, llevadas a porcentaje con dos decimales, son 91.10 % y 81.06 %. El cociente de los conteos es otro número: 1280 / 1405 = 0.911032… y 501 / 618 = 0.810679…. La diferencia está en el redondeo del atributo del reporte. No se reemplaza la tasa reportada por el cociente, ni se presenta 91.10 % como si fuera 1280 / 1405 calculado con más decimales.
+
+Quedan sin cobertura completa `Programa.Main`, `InformacionEntorno.Capturar` y varios rechazos de constructores que no se invocan. `ParametrosDeConsola` es un conjunto de constantes. Las pruebas no demuestran la ausencia absoluta de errores ni de condiciones de carrera. El conteo de accesos de la lista instrumentada no es esa demostración.

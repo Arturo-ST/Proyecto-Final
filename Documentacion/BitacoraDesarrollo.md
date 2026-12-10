@@ -1251,7 +1251,9 @@ Queda pendiente el fortalecimiento general de las pruebas, previsto para la etap
 
 ## Etapa 8. Fortalecimiento de pruebas automatizadas
 
-Esta etapa está implementada en el trabajo local y todavía no tiene commit. El mensaje previsto es `pruebas: fortalecer cobertura y validacion integral`.
+Commit: `140d194ea4f00a077640a6030c62b7f78d55edfb`
+
+Mensaje: `pruebas: fortalecer cobertura y validacion integral`
 
 ### Objetivo
 
@@ -1399,3 +1401,61 @@ Creados:
 Modificados: `CodigoFuente/SimuladorEntregas/Mediciones/EscritorResultadosCsv.cs`, `CodigoFuente/SimuladorEntregas/Mediciones/InformacionEntorno.cs`, `CodigoFuente/SimuladorEntregas/Mediciones/MedidorRendimiento.cs`, `CodigoFuente/SimuladorEntregas/SimuladorEntregas.csproj`, `README.md`, `Documentacion/Arquitectura.md` y `Documentacion/BitacoraDesarrollo.md`.
 
 No se eliminó ningún archivo. No se modificaron `SimulacionSecuencial.cs`, `SimulacionParalela.cs`, `mediciones.csv` ni `entorno.csv`.
+
+## Etapa 9. Documentación final y preparación de la entrega
+
+Esta etapa está en el trabajo local y todavía no tiene commit. No se inventa el SHA. El mensaje previsto, a la espera de aprobación, es `documentacion: consolidar informe y entrega final`.
+
+### Objetivos
+
+Consolidar la documentación, contrastar el mandato con el código y preparar la entrega sin cambiar algoritmos, pruebas, modelo ni resultados históricos.
+
+### Estado inicial
+
+Rama `main`, árbol limpio, HEAD `140d194ea4f00a077640a6030c62b7f78d55edfb`, igual que `origin/main`. Los ocho commits anteriores permanecen publicados. Compilación Release: 0 advertencias y 0 errores. Pruebas Release: 202 aprobadas, 0 fallidas y 0 omitidas.
+
+SHA-256 de `Documentacion/Resultados/mediciones.csv`: `50351E407EBCF7E6695C68B99494BB961691CC05F67CFC9E120AB4C1CEF9B436`.
+
+SHA-256 de `Documentacion/Resultados/entorno.csv`: `2592347E62E2268D9BB530B1D91DC36DA3211147B016BA0CCE2B990806AF6E44`.
+
+### Documentos creados
+
+- `Documentacion/CumplimientoDeRequisitos.md`
+- `Documentacion/ProgramacionParalela.md`
+- `Documentacion/AnalisisDeResultados.md`
+- `Documentacion/ManualDeUsuario.md`
+- `Documentacion/GuiaDeDemostracion.md`
+- `Documentacion/InformeFinal.md`
+
+### Documentos modificados
+
+- `README.md`
+- `Documentacion/Arquitectura.md`
+- `Documentacion/PlanDePruebas.md`
+- `Documentacion/BitacoraDesarrollo.md`
+
+### Verificación de requisitos
+
+`CumplimientoDeRequisitos.md` relaciona cada punto del mandato con archivo, clase, método, prueba o evidencia. No asigna una calificación. El informe de Word o PDF y los datos de portada siguen pendientes.
+
+### Revisión de resultados históricos
+
+Se recalcularon mediana, promedio, mínimo, máximo, speedup, eficiencia nominal y reducción de las 21 filas a partir de las cinco muestras. El recálculo coincidió con los valores guardados. Las cifras a cuatro decimales del resumen son lecturas de esos valores, no una segunda medición. No se repitieron las 105 mediciones ni las cuatro demostraciones.
+
+### Verificación final del proyecto
+
+Los enlaces internos de Markdown resuelven a archivos existentes. Los comandos del README coinciden con `SimuladorEntregas.slnx`, `CodigoFuente/SimuladorEntregas` y el argumento `--medir`. No se modificó código de producción ni pruebas. Los SHA-256 de los dos CSV históricos se mantuvieron. No hay archivos temporales ni credenciales en los documentos.
+
+`dotnet build -c Release`: 0 advertencias y 0 errores.
+
+`dotnet test -c Release --no-build`: 202 aprobadas, 0 fallidas y 0 omitidas.
+
+`git diff --check` no informó espacios finales. La rama sigue en `main`, alineada con `origin/main` en el commit publicado. Los cambios de esta etapa están sin commit.
+
+### Limitaciones
+
+El modelo no representa tráfico real. La fracción 0.90 de Amdahl no fue medida. Las pruebas no demuestran ausencia absoluta de errores ni de carreras. `entorno.csv` histórico conserva la semilla y las repeticiones repetidas. La demostración oral y el documento institucional definitivo no forman parte de este commit previsto.
+
+### Estado pendiente de publicación
+
+No hay commit ni push de esta etapa. Se espera la aprobación antes de publicar.
