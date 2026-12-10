@@ -469,7 +469,8 @@ La lista instrumentada cuenta accesos, no demuestra sola la corrección aritmét
 
 ## Etapa 6. Mediciones de rendimiento
 
-Esta etapa está implementada en el trabajo local y todavía no tiene commit.
+Commit: `b258444fdb980b1d2f908ba54d0d8b9b164f6fff`  
+Mensaje: `funcionalidad: implementar mediciones de rendimiento`
 
 ### Objetivo
 
@@ -675,3 +676,573 @@ El identificador del sistema operativo se conserva tal como lo entregó el runti
 ### Funcionalidades pendientes
 
 - Informe final por consola, con menú y presentación de una corrida, reutilizando el validador y estas mediciones.
+
+## Etapa 7. Presentación de resultados e interfaz de consola
+
+Esta etapa está implementada en el trabajo local y todavía no tiene commit.
+
+### Objetivo
+
+Ofrecer una consola en español para ejecutar simulaciones, comparar los algoritmos, ver los indicadores de las entregas, consultar el modelo y lanzar el experimento de rendimiento. La interfaz reutiliza el generador, las dos simulaciones, el validador y las fórmulas de `ResultadoMedicion`. No agrega dependencias.
+
+### Diseño del menú
+
+El menú ofrece siete opciones:
+
+1. Ejecutar simulación de 10,000 entregas.
+2. Ejecutar simulación de 100,000 entregas.
+3. Ejecutar simulación de 1,000,000 de entregas.
+4. Ejecutar simulación personalizada.
+5. Ejecutar experimento de rendimiento.
+6. Consultar información del modelo.
+0. Salir.
+
+Después de cada operación vuelve a mostrarse. El regreso es un ciclo, no una llamada recursiva. Una opción desconocida informa el error y sigue. Si `ReadLine` devuelve nulo, porque se cerró la entrada, el programa se despide y termina. No usa `Console.Clear` ni `Console.ReadKey`, así que también funciona con la entrada o la salida redirigidas. La entrada y la salida de la consola se leen como UTF-8.
+
+### Arquitectura de presentación
+
+`Program.cs` distingue el menú del argumento `--medir`. El resto está en `Informes`:
+
+- `MenuConsola` lee la entrada y coordina las opciones.
+- `EjecutorDeSimulacion` genera una lista y ejecuta las dos simulaciones.
+- `FormateadorResultados` prepara el texto.
+- `InformeSimulacion`, `InformeRendimiento` e `InformeModelo` escriben cada vista.
+- `ProtectorDeResultados` y `AplicacionDeMedicion` deciden la carpeta y guardan el experimento.
+- `ParametrosDeConsola` reúne la semilla 2026, el grado -1, el tope de la interfaz y los tres tamaños oficiales.
+
+Se eliminó `CapaInformes`, que solo reservaba la carpeta. `SimulacionSecuencial` y `SimulacionParalela` no cambiaron.
+
+### Flujo de ejecución
+
+En las opciones 1 a 4 el programa pide la semilla y el grado. Enter deja 2026 y -1. Genera una sola lista y esa misma lista entra en `SimulacionSecuencial.Ejecutar` y en `SimulacionParalela.Ejecutar`. El cronómetro arranca inmediatamente antes de cada `Ejecutar` y se detiene al recibir el resultado. La generación, `ValidadorResultados.Comparar` y el texto quedan fuera. El speedup, la eficiencia nominal y la reducción de esa corrida salen de `ResultadoMedicion.CalcularSpeedup`, `CalcularEficienciaNominal` y `CalcularReduccionPorcentual`, aplicados a esos dos tiempos individuales.
+
+Esos tiempos se presentan como medición individual de demostración. No son la mediana ni el resultado oficial de las cinco repeticiones de la etapa 6. Si la validación no queda aprobada, o si la cantidad no es la pedida, el informe no publica speedup, eficiencia, reducción ni diferencia absoluta.
+
+La opción 5 pide confirmación, llama a `MedidorRendimiento` con 10000, 100000 y 1000000 entregas, y conserva calentamiento, cinco repeticiones, validación y rotación del orden. Después muestra la tabla por tamaño, señala la menor mediana paralela y avisa si la secuencial fue más rápida que todas las paralelas. También lista el entorno capturado.
+
+La opción 6 describe los tiempos base, el tráfico, la suma de los tres tramos, la clasificación y las dos implementaciones. Los minutos, los porcentajes 60/30/10 y los límites de 30 y 45 minutos salen de las constantes del código.
+
+### Validaciones de entradas
+
+La cantidad personalizada acepta enteros de 1 a 1000000. Rechaza la línea vacía, el texto que no es un entero, los negativos, el cero y lo que supere el millón, y vuelve a preguntar. El millón es un límite de seguridad de la interfaz. `GeneradorEscenarios` no lo impone.
+
+La semilla vacía vale 2026. Si el texto no es un entero, se rechaza. Cualquier `int` válido, incluido el cero o un negativo, se acepta, porque el generador también lo acepta.
+
+El grado se elige en una lista armada con `ConfiguracionMedicion.CrearPlan`, sin la fila secuencial y sin repetir 1, 2, 4, 8 ni `Environment.ProcessorCount`. En este equipo la lista es 1, 2, 4, 8, 12 y -1. Enter selecciona -1. El texto del menú aclara que el grado máximo no es la cantidad efectiva de hilos.
+
+### Formato de indicadores
+
+La tabla usa nombres comprensibles para los nueve indicadores. Los porcentajes se muestran con dos decimales mediante el texto que ya calcula `ResultadoSimulacion`; la comparación usa los `double` guardados, antes de ese formato. Un indicador nulo se ve como "No aplicable" en la tabla. En la lista de diferencias, el mismo nulo se escribe "nulo" y no se cambia por cero ni por "No aplicable". Los `double` de una diferencia se muestran con `G17`.
+
+El tiempo de una entrega aparece en segundos y también en minutos y segundos. El tiempo acumulado conserva los segundos originales y un desglose en horas que puede pasar de 24. No usa el formato `hh:mm:ss` de `TimeSpan`. El promedio en minutos y segundos es el que ya define el modelo a partir de los segundos enteros; al lado sigue el promedio con dos decimales.
+
+Las barras usan `#` y `.`. Su escala es el mayor de los dos tiempos de esa ejecución, así que la barra más larga es la ejecución más lenta, sea la secuencial o la paralela.
+
+### Diferencia entre resultados operativos y computacionales
+
+Los indicadores de entregas describen la duración simulada del reparto: suma, mínimo, máximo, promedio y porcentajes. El tiempo acumulado es la suma de esas duraciones, no una jornada real ni el tiempo que tardó el programa. El tiempo computacional es lo que midió `Stopwatch` alrededor de `Ejecutar`, en milisegundos. Una corrida del menú publica ese par de tiempos como demostración. El experimento de la opción 5 y de `--medir` publica medianas de cinco repeticiones.
+
+### Ejemplos reales de ejecución
+
+Se usó la compilación Release, sin depurador, ejecutando el ensamblado y redirigiendo la entrada. Las respuestas no aparecen en la salida porque el programa no las repite. En las tres cantidades oficiales la entrada fue la opción, una línea vacía para la semilla 2026, una línea vacía para el grado -1 y después 0 para salir. Secuencial y paralela coincidieron en los nueve indicadores.
+
+| Indicador | 10000 | 100000 | 1000000 |
+| --- | ---: | ---: | ---: |
+| Cantidad de entregas | 10000 | 100000 | 1000000 |
+| Suma total de segundos | 18799560 | 187614300 | 1875230250 |
+| Tiempo mínimo | 1500 s, 25 min | 1500 s, 25 min | 1500 s, 25 min |
+| Tiempo máximo | 3000 s, 50 min | 3000 s, 50 min | 3000 s, 50 min |
+| Entregas de hasta 30 minutos | 4642 | 46707 | 467937 |
+| Entregas superiores a 45 minutos | 68 | 678 | 7027 |
+| Promedio mostrado | 1879.96 s | 1876.14 s | 1875.23 s |
+| Porcentaje de hasta 30 minutos | 46.42% | 46.71% | 46.79% |
+| Porcentaje de más de 45 minutos | 0.68% | 0.68% | 0.70% |
+
+Estos agregados son los mismos de la etapa 5. La validación de cada demostración quedó aprobada, con 9 indicadores y 0 diferencias.
+
+Los tiempos computacionales de estas cuatro corridas son mediciones individuales, con grado -1. La eficiencia nominal quedó "No aplicable". En las cuatro, la ejecución paralela tardó más que la secuencial. Eso no sustituye las medianas del 9 de diciembre de 2026 ni se presenta como el resultado de cinco repeticiones.
+
+| Entregas | Secuencial | Paralela | Speedup | Reducción |
+| ---: | ---: | ---: | ---: | ---: |
+| 10000 | 4.0028 ms | 21.3128 ms | 0.1878 | -432.4473 % |
+| 100000 | 11.6501 ms | 17.8482 ms | 0.6527 | -53.2021 % |
+| 1000000 | 49.4925 ms | 123.2885 ms | 0.4014 | -149.1054 % |
+| 50, personalizada | 1.0378 ms | 14.0625 ms | 0.0738 | -1255.0299 % |
+
+Salida de 10000 entregas:
+
+```text
+Simulador de tiempos de entrega
+================================
+1. Ejecutar simulación de 10,000 entregas.
+2. Ejecutar simulación de 100,000 entregas.
+3. Ejecutar simulación de 1,000,000 de entregas.
+4. Ejecutar simulación personalizada.
+5. Ejecutar experimento de rendimiento.
+6. Consultar información del modelo.
+0. Salir.
+Seleccione una opción:
+Simulación de 10000 entregas.
+Semilla (Enter para usar 2026):
+Grado máximo de paralelismo.
+El grado máximo no representa necesariamente la cantidad efectiva de hilos.
+Enter para usar -1, la configuración predeterminada de .NET.
+1. Paralela, grado máximo 1
+2. Paralela, grado máximo 2
+3. Paralela, grado máximo 4
+4. Paralela, grado máximo 8
+5. Paralela, grado máximo 12 (igual a Environment.ProcessorCount)
+6. Paralela, grado máximo -1 (predeterminado de .NET)
+Seleccione un grado:
+Generando una sola lista de escenarios. La validación y este informe quedan fuera del cronómetro.
+Informe operativo de las entregas
+----------------------------------
+Cantidad solicitada: 10000
+Semilla: 2026
+Grado máximo configurado: -1
+El grado máximo limita el paralelismo. No representa la cantidad efectiva de hilos.
+Las dos simulaciones recorrieron la misma lista de escenarios.
+
+Indicador                                      | Secuencial                                             | Paralela                                              
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+Cantidad de entregas                           | 10000                                                  | 10000                                                 
+Suma total de segundos                         | 18799560 segundos (5222 horas, 6 minutos y 0 segundos) | 18799560 segundos (5222 horas, 6 minutos y 0 segundos)
+Tiempo mínimo                                  | 1500 segundos (25 minutos y 0 segundos)                | 1500 segundos (25 minutos y 0 segundos)               
+Tiempo máximo                                  | 3000 segundos (50 minutos y 0 segundos)                | 3000 segundos (50 minutos y 0 segundos)               
+Entregas de hasta 30 minutos                   | 4642                                                   | 4642                                                  
+Entregas superiores a 45 minutos               | 68                                                     | 68                                                    
+Promedio                                       | 1879.96 segundos (31 minutos y 19 segundos)            | 1879.96 segundos (31 minutos y 19 segundos)           
+Porcentaje de entregas de hasta 30 minutos     | 46.42%                                                 | 46.42%                                                
+Porcentaje de entregas superiores a 45 minutos | 0.68%                                                  | 0.68%
+
+El tiempo acumulado es la suma de las duraciones simuladas de las entregas.
+No es la duración de una jornada real de reparto ni el tiempo computacional de esta ejecución.
+Los porcentajes se muestran con dos decimales. La validación comparó los valores originales, sin ese formato.
+
+Validación
+Estado: Aprobada
+Indicadores comparados: 9
+Diferencias: 0
+Cantidad de entregas esperada: 10000
+La cantidad secuencial coincide con la esperada: sí
+La cantidad paralela coincide con la esperada: sí
+Los resultados coinciden. Validación aprobada.
+
+Rendimiento computacional de esta demostración
+Medición individual de demostración. No es la mediana del experimento oficial de cinco repeticiones.
+Tiempo computacional secuencial: 4.0028 ms
+Tiempo computacional paralelo: 21.3128 ms
+Grado máximo configurado: -1
+Speedup: 0.1878
+Eficiencia nominal: No aplicable
+Reducción porcentual: -432.4473 %
+Diferencia absoluta: 17.3100 ms
+Las barras comparan los dos tiempos de esta ejecución. La más larga es el mayor tiempo.
+Secuencial [######..........................] 4.0028 ms
+Paralela   [################################] 21.3128 ms
+Simulador de tiempos de entrega
+================================
+1. Ejecutar simulación de 10,000 entregas.
+2. Ejecutar simulación de 100,000 entregas.
+3. Ejecutar simulación de 1,000,000 de entregas.
+4. Ejecutar simulación personalizada.
+5. Ejecutar experimento de rendimiento.
+6. Consultar información del modelo.
+0. Salir.
+Seleccione una opción:
+Hasta luego.
+```
+
+Salida de 100000 entregas:
+
+```text
+Simulador de tiempos de entrega
+================================
+1. Ejecutar simulación de 10,000 entregas.
+2. Ejecutar simulación de 100,000 entregas.
+3. Ejecutar simulación de 1,000,000 de entregas.
+4. Ejecutar simulación personalizada.
+5. Ejecutar experimento de rendimiento.
+6. Consultar información del modelo.
+0. Salir.
+Seleccione una opción:
+Simulación de 100000 entregas.
+Semilla (Enter para usar 2026):
+Grado máximo de paralelismo.
+El grado máximo no representa necesariamente la cantidad efectiva de hilos.
+Enter para usar -1, la configuración predeterminada de .NET.
+1. Paralela, grado máximo 1
+2. Paralela, grado máximo 2
+3. Paralela, grado máximo 4
+4. Paralela, grado máximo 8
+5. Paralela, grado máximo 12 (igual a Environment.ProcessorCount)
+6. Paralela, grado máximo -1 (predeterminado de .NET)
+Seleccione un grado:
+Generando una sola lista de escenarios. La validación y este informe quedan fuera del cronómetro.
+Informe operativo de las entregas
+----------------------------------
+Cantidad solicitada: 100000
+Semilla: 2026
+Grado máximo configurado: -1
+El grado máximo limita el paralelismo. No representa la cantidad efectiva de hilos.
+Las dos simulaciones recorrieron la misma lista de escenarios.
+
+Indicador                                      | Secuencial                                               | Paralela                                                
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Cantidad de entregas                           | 100000                                                   | 100000                                                  
+Suma total de segundos                         | 187614300 segundos (52115 horas, 5 minutos y 0 segundos) | 187614300 segundos (52115 horas, 5 minutos y 0 segundos)
+Tiempo mínimo                                  | 1500 segundos (25 minutos y 0 segundos)                  | 1500 segundos (25 minutos y 0 segundos)                 
+Tiempo máximo                                  | 3000 segundos (50 minutos y 0 segundos)                  | 3000 segundos (50 minutos y 0 segundos)                 
+Entregas de hasta 30 minutos                   | 46707                                                    | 46707                                                   
+Entregas superiores a 45 minutos               | 678                                                      | 678                                                     
+Promedio                                       | 1876.14 segundos (31 minutos y 16 segundos)              | 1876.14 segundos (31 minutos y 16 segundos)             
+Porcentaje de entregas de hasta 30 minutos     | 46.71%                                                   | 46.71%                                                  
+Porcentaje de entregas superiores a 45 minutos | 0.68%                                                    | 0.68%
+
+El tiempo acumulado es la suma de las duraciones simuladas de las entregas.
+No es la duración de una jornada real de reparto ni el tiempo computacional de esta ejecución.
+Los porcentajes se muestran con dos decimales. La validación comparó los valores originales, sin ese formato.
+
+Validación
+Estado: Aprobada
+Indicadores comparados: 9
+Diferencias: 0
+Cantidad de entregas esperada: 100000
+La cantidad secuencial coincide con la esperada: sí
+La cantidad paralela coincide con la esperada: sí
+Los resultados coinciden. Validación aprobada.
+
+Rendimiento computacional de esta demostración
+Medición individual de demostración. No es la mediana del experimento oficial de cinco repeticiones.
+Tiempo computacional secuencial: 11.6501 ms
+Tiempo computacional paralelo: 17.8482 ms
+Grado máximo configurado: -1
+Speedup: 0.6527
+Eficiencia nominal: No aplicable
+Reducción porcentual: -53.2021 %
+Diferencia absoluta: 6.1981 ms
+Las barras comparan los dos tiempos de esta ejecución. La más larga es el mayor tiempo.
+Secuencial [#####################...........] 11.6501 ms
+Paralela   [################################] 17.8482 ms
+Simulador de tiempos de entrega
+================================
+1. Ejecutar simulación de 10,000 entregas.
+2. Ejecutar simulación de 100,000 entregas.
+3. Ejecutar simulación de 1,000,000 de entregas.
+4. Ejecutar simulación personalizada.
+5. Ejecutar experimento de rendimiento.
+6. Consultar información del modelo.
+0. Salir.
+Seleccione una opción:
+Hasta luego.
+```
+
+Salida de 1000000 de entregas:
+
+```text
+Simulador de tiempos de entrega
+================================
+1. Ejecutar simulación de 10,000 entregas.
+2. Ejecutar simulación de 100,000 entregas.
+3. Ejecutar simulación de 1,000,000 de entregas.
+4. Ejecutar simulación personalizada.
+5. Ejecutar experimento de rendimiento.
+6. Consultar información del modelo.
+0. Salir.
+Seleccione una opción:
+Simulación de 1000000 entregas.
+Semilla (Enter para usar 2026):
+Grado máximo de paralelismo.
+El grado máximo no representa necesariamente la cantidad efectiva de hilos.
+Enter para usar -1, la configuración predeterminada de .NET.
+1. Paralela, grado máximo 1
+2. Paralela, grado máximo 2
+3. Paralela, grado máximo 4
+4. Paralela, grado máximo 8
+5. Paralela, grado máximo 12 (igual a Environment.ProcessorCount)
+6. Paralela, grado máximo -1 (predeterminado de .NET)
+Seleccione un grado:
+Generando una sola lista de escenarios. La validación y este informe quedan fuera del cronómetro.
+Informe operativo de las entregas
+----------------------------------
+Cantidad solicitada: 1000000
+Semilla: 2026
+Grado máximo configurado: -1
+El grado máximo limita el paralelismo. No representa la cantidad efectiva de hilos.
+Las dos simulaciones recorrieron la misma lista de escenarios.
+
+Indicador                                      | Secuencial                                                   | Paralela                                                    
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Cantidad de entregas                           | 1000000                                                      | 1000000                                                     
+Suma total de segundos                         | 1875230250 segundos (520897 horas, 17 minutos y 30 segundos) | 1875230250 segundos (520897 horas, 17 minutos y 30 segundos)
+Tiempo mínimo                                  | 1500 segundos (25 minutos y 0 segundos)                      | 1500 segundos (25 minutos y 0 segundos)                     
+Tiempo máximo                                  | 3000 segundos (50 minutos y 0 segundos)                      | 3000 segundos (50 minutos y 0 segundos)                     
+Entregas de hasta 30 minutos                   | 467937                                                       | 467937                                                      
+Entregas superiores a 45 minutos               | 7027                                                         | 7027                                                        
+Promedio                                       | 1875.23 segundos (31 minutos y 15 segundos)                  | 1875.23 segundos (31 minutos y 15 segundos)                 
+Porcentaje de entregas de hasta 30 minutos     | 46.79%                                                       | 46.79%                                                      
+Porcentaje de entregas superiores a 45 minutos | 0.70%                                                        | 0.70%
+
+El tiempo acumulado es la suma de las duraciones simuladas de las entregas.
+No es la duración de una jornada real de reparto ni el tiempo computacional de esta ejecución.
+Los porcentajes se muestran con dos decimales. La validación comparó los valores originales, sin ese formato.
+
+Validación
+Estado: Aprobada
+Indicadores comparados: 9
+Diferencias: 0
+Cantidad de entregas esperada: 1000000
+La cantidad secuencial coincide con la esperada: sí
+La cantidad paralela coincide con la esperada: sí
+Los resultados coinciden. Validación aprobada.
+
+Rendimiento computacional de esta demostración
+Medición individual de demostración. No es la mediana del experimento oficial de cinco repeticiones.
+Tiempo computacional secuencial: 49.4925 ms
+Tiempo computacional paralelo: 123.2885 ms
+Grado máximo configurado: -1
+Speedup: 0.4014
+Eficiencia nominal: No aplicable
+Reducción porcentual: -149.1054 %
+Diferencia absoluta: 73.7960 ms
+Las barras comparan los dos tiempos de esta ejecución. La más larga es el mayor tiempo.
+Secuencial [#############...................] 49.4925 ms
+Paralela   [################################] 123.2885 ms
+Simulador de tiempos de entrega
+================================
+1. Ejecutar simulación de 10,000 entregas.
+2. Ejecutar simulación de 100,000 entregas.
+3. Ejecutar simulación de 1,000,000 de entregas.
+4. Ejecutar simulación personalizada.
+5. Ejecutar experimento de rendimiento.
+6. Consultar información del modelo.
+0. Salir.
+Seleccione una opción:
+Hasta luego.
+```
+
+La sesión siguiente escribió `xyz`, luego la opción 4, una cantidad vacía, `abc`, `-5`, `0`, `1000001` y por último `50`. La semilla escrita fue `2026` y el grado, Enter. Después eligió 6, canceló el experimento con `n` y salió con 0. La simulación de 50 entregas también quedó validada. Su suma fue 95280 segundos, el mínimo 1500, el máximo 2520, 22 entregas de hasta 30 minutos, ninguna superior a 45, promedio 1905.60 segundos, 44.00% y 0.00%.
+
+```text
+Simulador de tiempos de entrega
+================================
+1. Ejecutar simulación de 10,000 entregas.
+2. Ejecutar simulación de 100,000 entregas.
+3. Ejecutar simulación de 1,000,000 de entregas.
+4. Ejecutar simulación personalizada.
+5. Ejecutar experimento de rendimiento.
+6. Consultar información del modelo.
+0. Salir.
+Seleccione una opción:
+Opción no reconocida. Escriba un número del menú.
+Simulador de tiempos de entrega
+================================
+1. Ejecutar simulación de 10,000 entregas.
+2. Ejecutar simulación de 100,000 entregas.
+3. Ejecutar simulación de 1,000,000 de entregas.
+4. Ejecutar simulación personalizada.
+5. Ejecutar experimento de rendimiento.
+6. Consultar información del modelo.
+0. Salir.
+Seleccione una opción:
+Cantidad de entregas, entre 1 y 1000000. Este máximo es un límite de seguridad de la interfaz, no una limitación matemática del simulador:
+La cantidad no puede estar vacía.
+Cantidad de entregas, entre 1 y 1000000. Este máximo es un límite de seguridad de la interfaz, no una limitación matemática del simulador:
+La cantidad contiene caracteres que no forman un número entero.
+Cantidad de entregas, entre 1 y 1000000. Este máximo es un límite de seguridad de la interfaz, no una limitación matemática del simulador:
+La cantidad no puede ser negativa.
+Cantidad de entregas, entre 1 y 1000000. Este máximo es un límite de seguridad de la interfaz, no una limitación matemática del simulador:
+La cantidad no puede ser cero.
+Cantidad de entregas, entre 1 y 1000000. Este máximo es un límite de seguridad de la interfaz, no una limitación matemática del simulador:
+La cantidad supera el límite de la interfaz, que es 1000000.
+Cantidad de entregas, entre 1 y 1000000. Este máximo es un límite de seguridad de la interfaz, no una limitación matemática del simulador:
+Semilla (Enter para usar 2026):
+Grado máximo de paralelismo.
+El grado máximo no representa necesariamente la cantidad efectiva de hilos.
+Enter para usar -1, la configuración predeterminada de .NET.
+1. Paralela, grado máximo 1
+2. Paralela, grado máximo 2
+3. Paralela, grado máximo 4
+4. Paralela, grado máximo 8
+5. Paralela, grado máximo 12 (igual a Environment.ProcessorCount)
+6. Paralela, grado máximo -1 (predeterminado de .NET)
+Seleccione un grado:
+Generando una sola lista de escenarios. La validación y este informe quedan fuera del cronómetro.
+Informe operativo de las entregas
+----------------------------------
+Cantidad solicitada: 50
+Semilla: 2026
+Grado máximo configurado: -1
+El grado máximo limita el paralelismo. No representa la cantidad efectiva de hilos.
+Las dos simulaciones recorrieron la misma lista de escenarios.
+
+Indicador                                      | Secuencial                                         | Paralela                                          
+--------------------------------------------------------------------------------------------------------------------------------------------------------
+Cantidad de entregas                           | 50                                                 | 50                                                
+Suma total de segundos                         | 95280 segundos (26 horas, 28 minutos y 0 segundos) | 95280 segundos (26 horas, 28 minutos y 0 segundos)
+Tiempo mínimo                                  | 1500 segundos (25 minutos y 0 segundos)            | 1500 segundos (25 minutos y 0 segundos)           
+Tiempo máximo                                  | 2520 segundos (42 minutos y 0 segundos)            | 2520 segundos (42 minutos y 0 segundos)           
+Entregas de hasta 30 minutos                   | 22                                                 | 22                                                
+Entregas superiores a 45 minutos               | 0                                                  | 0                                                 
+Promedio                                       | 1905.60 segundos (31 minutos y 45 segundos)        | 1905.60 segundos (31 minutos y 45 segundos)       
+Porcentaje de entregas de hasta 30 minutos     | 44.00%                                             | 44.00%                                            
+Porcentaje de entregas superiores a 45 minutos | 0.00%                                              | 0.00%
+
+El tiempo acumulado es la suma de las duraciones simuladas de las entregas.
+No es la duración de una jornada real de reparto ni el tiempo computacional de esta ejecución.
+Los porcentajes se muestran con dos decimales. La validación comparó los valores originales, sin ese formato.
+
+Validación
+Estado: Aprobada
+Indicadores comparados: 9
+Diferencias: 0
+Cantidad de entregas esperada: 50
+La cantidad secuencial coincide con la esperada: sí
+La cantidad paralela coincide con la esperada: sí
+Los resultados coinciden. Validación aprobada.
+
+Rendimiento computacional de esta demostración
+Medición individual de demostración. No es la mediana del experimento oficial de cinco repeticiones.
+Tiempo computacional secuencial: 1.0378 ms
+Tiempo computacional paralelo: 14.0625 ms
+Grado máximo configurado: -1
+Speedup: 0.0738
+Eficiencia nominal: No aplicable
+Reducción porcentual: -1255.0299 %
+Diferencia absoluta: 13.0247 ms
+Las barras comparan los dos tiempos de esta ejecución. La más larga es el mayor tiempo.
+Secuencial [##..............................] 1.0378 ms
+Paralela   [################################] 14.0625 ms
+Simulador de tiempos de entrega
+================================
+1. Ejecutar simulación de 10,000 entregas.
+2. Ejecutar simulación de 100,000 entregas.
+3. Ejecutar simulación de 1,000,000 de entregas.
+4. Ejecutar simulación personalizada.
+5. Ejecutar experimento de rendimiento.
+6. Consultar información del modelo.
+0. Salir.
+Seleccione una opción:
+Información del modelo
+----------------------
+Tiempos base
+Tramo 1, del centro a la avenida: 8 minutos.
+Tramo 2, de la avenida a la zona: 12 minutos.
+Tramo 3, de la zona al destino: 5 minutos.
+
+Condiciones de tráfico
+Normal, valores 0 a 59: 60%, multiplicador 1. El tiempo base se mantiene.
+Moderado, valores 60 a 89: 30%, multiplicador 1.5. El aumento del 50 % usa segundos enteros, (tiempo * 3) / 2.
+Congestionado, valores 90 a 99: 10%, multiplicador 2. El tiempo base se duplica.
+
+Modelo matemático
+Tiempo total de entrega = suma de los tiempos ajustados de los tres tramos.
+
+Clasificación
+Entrega rápida: hasta 30 minutos inclusive (1800 segundos).
+Entrega demorada: superior a 45 minutos (2700 segundos). Un tiempo de exactamente 45 minutos no es demorado.
+
+Implementaciones
+Secuencial: recorrido mediante foreach.
+Paralela: Parallel.For, acumuladores locales y reducción sincronizada mediante lock.
+
+La descomposición es por entrega completa, no por tramo.
+Cada entrega se calcula con sus propios datos y no depende del resultado de otra.
+Cada trabajador acumula en su propio objeto. El acumulador compartido solo se actualiza dentro del lock, al combinar una partición.
+La reducción suma conteos y segundos, y conserva el mínimo y el máximo. No promedia promedios parciales.
+La duración simulada es el tiempo de reparto de las entregas. El tiempo computacional es lo que tarda el programa en ejecutar el algoritmo.
+Simulador de tiempos de entrega
+================================
+1. Ejecutar simulación de 10,000 entregas.
+2. Ejecutar simulación de 100,000 entregas.
+3. Ejecutar simulación de 1,000,000 de entregas.
+4. Ejecutar simulación personalizada.
+5. Ejecutar experimento de rendimiento.
+6. Consultar información del modelo.
+0. Salir.
+Seleccione una opción:
+El experimento mide 10000, 100000 y 1000000 entregas.
+Usa cinco repeticiones, calentamiento, validación y rotación del orden.
+Los CSV se guardan en una carpeta nueva. Los resultados históricos de Documentacion/Resultados no se modifican.
+Escriba S para iniciar el experimento, u otra línea para volver al menú:
+Experimento cancelado. Se vuelve al menú.
+Simulador de tiempos de entrega
+================================
+1. Ejecutar simulación de 10,000 entregas.
+2. Ejecutar simulación de 100,000 entregas.
+3. Ejecutar simulación de 1,000,000 de entregas.
+4. Ejecutar simulación personalizada.
+5. Ejecutar experimento de rendimiento.
+6. Consultar información del modelo.
+0. Salir.
+Seleccione una opción:
+Hasta luego.
+```
+
+No se ejecutó un experimento completo de cinco repeticiones. La opción 5 solo se usó para mostrar la cancelación y el regreso al menú.
+
+### Comparación entre mediciones individuales y experimentales
+
+Las cuatro corridas del menú fueron una sola ejecución, con grado -1 y sin entrar en las cinco repeticiones ni en la mediana. Sirven para demostrar la interfaz. No sustituyen el experimento controlado de la etapa 6.
+
+| Entregas | Secuencial individual (ms) | Paralela individual (ms) | Speedup | Reducción |
+| --- | ---: | ---: | ---: | ---: |
+| 10000 | 4.0028 | 21.3128 | 0.1878 | -432.4473% |
+| 100000 | 11.6501 | 17.8482 | 0.6527 | -53.2021% |
+| 1000000 | 49.4925 | 123.2885 | 0.4014 | -149.1054% |
+| 50 | 1.0378 | 14.0625 | 0.0738 | -1255.0299% |
+
+En el experimento del 9 de diciembre de 2026, con calentamiento fuera de la estadística y cinco repeticiones, las medianas fueron otras. Para 10000 entregas, la mediana secuencial fue 0.53139999999999998 ms y la menor mediana paralela observada fue la del grado 2, 0.45500000000000002 ms, con speedup 1.1679120879120879 y reducción 14.37711704930372%. Para 100000, la mediana secuencial fue 2.6053999999999999 ms y la menor mediana paralela fue la del grado -1, 1.1775 ms, con speedup 2.2126539278131636 y reducción 54.805404160589546%. Para 1000000, la mediana secuencial fue 22.973400000000002 ms y la menor mediana paralela fue la del grado -1, 9.7001000000000008 ms, con speedup 2.3683673364192122 y reducción 57.77682014851959%. El tamaño 50 no formó parte de ese experimento, así que no tiene mediana oficial.
+
+En estas demostraciones la ejecución paralela tardó más que la secuencial. En el experimento controlado, varias configuraciones paralelas tuvieron mediana menor que la secuencial. Las dos lecturas describen procedimientos distintos: una pasada de demostración frente a la mediana de cinco repeticiones.
+
+Una pasada puede verse afectada por la compilación JIT, la inicialización de `Parallel.For`, la planificación de tareas, la sincronización, la recolección de basura y la variabilidad del entorno. Esos factores no se midieron por separado en estas demostraciones, así que no se les atribuye la causa de ninguno de los tiempos anteriores.
+
+La equivalencia de los resultados operativos se mantuvo en las cuatro demostraciones. En cada una, los nueve indicadores coincidieron, la cantidad fue la solicitada y la validación quedó aprobada.
+
+### Protección de los resultados históricos
+
+`Documentacion/Resultados/mediciones.csv` y `entorno.csv` siguen siendo los del 9 de diciembre de 2026. El programa no los modifica.
+
+`--medir` sin carpeta crea `Documentacion/Resultados/ejecuciones/aaaa-mm-dd_HH-mm-ss-fff`. Si esa carpeta ya contiene resultados, usa el mismo nombre con un sufijo `-2`, `-3`, y así. Una ruta relativa se resuelve contra el directorio de trabajo, no contra otro directorio que el proceso tuviera antes. Una ruta equivalente a `Documentacion/Resultados`, aunque lleve `..` o una barra final, se rechaza. Una ruta con caracteres no válidos, o un destino que es un archivo y no una carpeta, también se rechaza y no llama al medidor. Si la carpeta ya contiene `mediciones.csv`, `entorno.csv` o `fallos-validacion.csv`, el programa termina con código 1 y no mide. La opción 5 pide la letra S; si no la recibe, no mide. Si la recibe, mide, informa y guarda en una subcarpeta nueva.
+
+`EscritorResultadosCsv` abre cada CSV con `FileMode.CreateNew` y, en un paso distinto, escribe el contenido. Solo una `IOException` de esa apertura, cuando el archivo ya está en disco, se informa como colisión. El archivo existente no se reemplaza. Una excepción durante la escritura no se reinterpreta como colisión: `File.Exists` ya sería verdadero porque la apertura acaba de crear el archivo, y usarlo en ese momento confundiría un fallo de escritura con un nombre ocupado de antemano.
+
+`UnauthorizedAccessException` no deriva de `IOException`. La resolución de la ruta y la exportación, incluidas las comprobaciones de carpeta histórica y de archivos ya presentes, capturan las dos por separado. El mensaje indica si falló la ruta o la escritura, y el programa devuelve error sin cerrarse de golpe. Un fallo de permisos no sustituye los CSV que ya existían.
+
+Antes y después de las cuatro demostraciones, el SHA-256 de los dos CSV históricos coincidió. Esas demostraciones no escriben CSV.
+
+### Archivos creados, modificados y eliminados
+
+Creados:
+
+- `CodigoFuente/SimuladorEntregas/Informes/ParametrosDeConsola.cs`
+- `CodigoFuente/SimuladorEntregas/Informes/FormateadorResultados.cs`
+- `CodigoFuente/SimuladorEntregas/Informes/PresentacionDeSimulacion.cs`
+- `CodigoFuente/SimuladorEntregas/Informes/EjecutorDeSimulacion.cs`
+- `CodigoFuente/SimuladorEntregas/Informes/InformeSimulacion.cs`
+- `CodigoFuente/SimuladorEntregas/Informes/InformeRendimiento.cs`
+- `CodigoFuente/SimuladorEntregas/Informes/InformeModelo.cs`
+- `CodigoFuente/SimuladorEntregas/Informes/ProtectorDeResultados.cs`
+- `CodigoFuente/SimuladorEntregas/Informes/DestinoDeResultados.cs`
+- `CodigoFuente/SimuladorEntregas/Informes/AplicacionDeMedicion.cs`
+- `CodigoFuente/SimuladorEntregas/Informes/MenuConsola.cs`
+- `Pruebas/SimuladorEntregas.Pruebas/PruebaPresentacionResultados.cs`
+
+Modificados: `CodigoFuente/SimuladorEntregas/Program.cs`, `CodigoFuente/SimuladorEntregas/Mediciones/EscritorResultadosCsv.cs`, `README.md`, `Documentacion/Arquitectura.md` y `Documentacion/BitacoraDesarrollo.md`.
+
+Eliminado: `CodigoFuente/SimuladorEntregas/Informes/CapaInformes.cs`.
+
+### Pruebas agregadas
+
+Se conservaron las 91 pruebas anteriores y se agregaron 35. Cubren los nueve indicadores, un acumulado de más de 24 horas, los porcentajes, los nulos, la validación aprobada, la validación fallida, una cantidad procesada distinta de la solicitada, las diferencias con nulo distinto de cero, un speedup menor que 1, una reducción negativa, una eficiencia superior a 100%, la eficiencia no aplicable del grado -1, el denominador cero, las opciones de grado sin duplicados, una opción incorrecta, cantidades inválidas, la semilla y el grado, el regreso al menú, la salida, el fin de la entrada, la cancelación del experimento, la confirmación de la opción 5 con un tamaño de 8 entregas, el rechazo de una carpeta histórica u ocupada, las rutas relativas equivalentes, una ruta no válida, un destino que no es carpeta, el error de exportación, la creación exclusiva que impide reemplazar un CSV, `UnauthorizedAccessException` al resolver la ruta y al exportar, la comprobación de ruta dentro de ese manejo y un fallo de escritura que no se confunde con una colisión. Ninguna exige un tiempo concreto, permisos de administrador ni que la versión paralela sea más rápida.
+
+La compilación en Release terminó con 0 advertencias y 0 errores. La suite quedó en 126 pruebas aprobadas, 0 fallidas y 0 omitidas.
+
+### Limitaciones y funcionalidades pendientes
+
+Una corrida del menú es una sola ejecución. Sus milisegundos pueden quedar por debajo o por encima de las medianas oficiales, como ocurrió en estas demostraciones, y no deben leerse como el experimento de cinco repeticiones. El grado elegido sigue sin indicar los hilos que el proceso llegó a usar. El tope de un millón solo existe en la interfaz. El informe de una simulación no se exporta a CSV; el CSV queda reservado al experimento.
+
+La creación exclusiva impide reemplazar un CSV que ya existe. Si la escritura se interrumpe después de abrir un archivo, ese archivo puede quedar incompleto. No se borra ni se sustituye. La siguiente ejecución encuentra el nombre ocupado, informa el error y elige otro destino cuando el protector arma una carpeta nueva. `IOException` y `UnauthorizedAccessException` siguen siendo excepciones distintas.
+
+Queda pendiente el fortalecimiento general de las pruebas, previsto para la etapa 8. Esta etapa no lo implementa.

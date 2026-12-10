@@ -5,6 +5,8 @@ namespace SimuladorEntregas.Mediciones;
 
 /// <summary>
 /// Guarda el experimento en CSV con punto decimal, independiente de la configuración regional.
+/// Cada archivo se abre con FileMode.CreateNew. Si ya existe, no se reemplaza.
+/// Si la escritura del contenido falla después de abrir el archivo, ese archivo puede quedar incompleto: no se borra ni se sustituye.
 /// </summary>
 public static class EscritorResultadosCsv
 {
@@ -13,21 +15,78 @@ public static class EscritorResultadosCsv
 
     public static string Escribir(string carpeta, ResultadoExperimento experimento)
     {
+        return Escribir(carpeta, experimento, null);
+    }
+
+    /// <param name="escribirContenido">
+    /// Sustituye la escritura del contenido. Las pruebas lo usan para simular un fallo sin cambiar permisos del sistema.
+    /// </param>
+    public static string Escribir(string carpeta, ResultadoExperimento experimento, Action<Stream, string>? escribirContenido)
+    {
         ArgumentException.ThrowIfNullOrWhiteSpace(carpeta);
         ArgumentNullException.ThrowIfNull(experimento);
-        Directory.CreateDirectory(carpeta);
 
-        string rutaMediciones = Path.Combine(carpeta, "mediciones.csv");
-        string rutaEntorno = Path.Combine(carpeta, "entorno.csv");
-        File.WriteAllText(rutaMediciones, TextoMediciones(experimento), Codificacion);
-        File.WriteAllText(rutaEntorno, TextoEntorno(experimento), Codificacion);
+        string carpetaCompleta = Path.GetFullPath(carpeta);
+        string rutaMediciones = Path.Combine(carpetaCompleta, "mediciones.csv");
+        string rutaEntorno = Path.Combine(carpetaCompleta, "entorno.csv");
+        string? rutaFallos = experimento.Fallos.Count > 0
+            ? Path.Combine(carpetaCompleta, "fallos-validacion.csv")
+            : null;
 
-        if (experimento.Fallos.Count > 0)
+        ExigirQueNoExista(rutaMediciones);
+        ExigirQueNoExista(rutaEntorno);
+        if (rutaFallos is not null)
         {
-            File.WriteAllText(Path.Combine(carpeta, "fallos-validacion.csv"), TextoFallos(experimento), Codificacion);
+            ExigirQueNoExista(rutaFallos);
+        }
+
+        Directory.CreateDirectory(carpetaCompleta);
+        CrearExclusivo(rutaMediciones, TextoMediciones(experimento), escribirContenido);
+        CrearExclusivo(rutaEntorno, TextoEntorno(experimento), escribirContenido);
+        if (rutaFallos is not null)
+        {
+            CrearExclusivo(rutaFallos, TextoFallos(experimento), escribirContenido);
         }
 
         return rutaMediciones;
+    }
+
+    private static void ExigirQueNoExista(string ruta)
+    {
+        if (File.Exists(ruta))
+        {
+            throw new IOException("El archivo ya existe y no se reemplaza: " + ruta);
+        }
+    }
+
+    /// <summary>
+    /// La apertura exclusiva y la escritura del contenido van separadas.
+    /// Solo una IOException de FileMode.CreateNew, cuando el archivo ya está en disco, se informa como colisión.
+    /// Un fallo posterior, de escritura o de permisos, conserva su excepción original.
+    /// </summary>
+    private static void CrearExclusivo(string ruta, string contenido, Action<Stream, string>? escribirContenido)
+    {
+        using FileStream flujo = AbrirExclusivo(ruta);
+        if (escribirContenido is null)
+        {
+            using var escritor = new StreamWriter(flujo, Codificacion);
+            escritor.Write(contenido);
+            return;
+        }
+
+        escribirContenido(flujo, contenido);
+    }
+
+    private static FileStream AbrirExclusivo(string ruta)
+    {
+        try
+        {
+            return new FileStream(ruta, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        }
+        catch (IOException excepcion) when (File.Exists(ruta))
+        {
+            throw new IOException("El archivo ya existe y no se reemplaza: " + ruta, excepcion);
+        }
     }
 
     private static string TextoMediciones(ResultadoExperimento experimento)
