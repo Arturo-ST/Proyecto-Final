@@ -3,13 +3,6 @@ using System.Text;
 
 namespace SimuladorEntregas.Mediciones;
 
-/// <summary>
-/// Guarda el experimento en CSV con punto decimal, independiente de la configuración regional.
-/// Cada archivo se abre con FileMode.CreateNew. Si ya existe, no se reemplaza.
-/// Si la escritura del contenido falla después de abrir el archivo, ese archivo puede quedar incompleto: no se borra ni se sustituye.
-/// Semilla y repeticiones se escriben una vez: el entorno también las trae y no se repiten.
-/// Un campo con coma, comilla, salto de línea o retorno de carro se encierra entre comillas.
-/// </summary>
 public static class EscritorResultadosCsv
 {
     private static readonly CultureInfo Cultura = CultureInfo.InvariantCulture;
@@ -20,9 +13,6 @@ public static class EscritorResultadosCsv
         return Escribir(carpeta, experimento, null);
     }
 
-    /// <param name="escribirContenido">
-    /// Sustituye la escritura del contenido. Las pruebas lo usan para simular un fallo sin cambiar permisos del sistema.
-    /// </param>
     public static string Escribir(string carpeta, ResultadoExperimento experimento, Action<Stream, string>? escribirContenido)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(carpeta);
@@ -61,11 +51,7 @@ public static class EscritorResultadosCsv
         }
     }
 
-    /// <summary>
-    /// La apertura exclusiva y la escritura del contenido van separadas.
-    /// Solo una IOException de FileMode.CreateNew, cuando el archivo ya está en disco, se informa como colisión.
-    /// Un fallo posterior, de escritura o de permisos, conserva su excepción original.
-    /// </summary>
+    // Si el contenido falla después de crear el archivo, ese archivo puede quedar incompleto y no se borra.
     private static void CrearExclusivo(string ruta, string contenido, Action<Stream, string>? escribirContenido)
     {
         using FileStream flujo = AbrirExclusivo(ruta);
@@ -83,7 +69,7 @@ public static class EscritorResultadosCsv
     {
         try
         {
-            return new FileStream(ruta, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            return new FileStream(ruta, FileMode.CreateNew, FileAccess.Write, FileShare.None); // No reemplaza un archivo existente.
         }
         catch (IOException excepcion) when (File.Exists(ruta))
         {
@@ -151,7 +137,7 @@ public static class EscritorResultadosCsv
 
         foreach (DatoEntorno dato in experimento.Entorno.Datos)
         {
-            if (dato.Nombre is "Semilla" or "Repeticiones")
+            if (dato.Nombre is "Semilla" or "Repeticiones") // Ya se escribieron arriba.
             {
                 continue;
             }
@@ -205,7 +191,7 @@ public static class EscritorResultadosCsv
     {
         if (valor is null)
         {
-            return "nulo";
+            return "nulo"; // Convert.ToString con cultura devolvería una cadena vacía.
         }
 
         return Convert.ToString(valor, Cultura) ?? "nulo";

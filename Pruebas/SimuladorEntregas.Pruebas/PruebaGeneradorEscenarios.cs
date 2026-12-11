@@ -3,9 +3,6 @@ using SimuladorEntregas.Servicios;
 
 namespace SimuladorEntregas.Pruebas;
 
-/// <summary>
-/// Comprueba que cada simulación obtiene su propio escenario, siempre el mismo para una semilla y un identificador.
-/// </summary>
 public class PruebaGeneradorEscenarios
 {
     [Fact]

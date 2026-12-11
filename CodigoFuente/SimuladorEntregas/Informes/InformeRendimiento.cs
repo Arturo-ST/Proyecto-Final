@@ -4,9 +4,6 @@ using SimuladorEntregas.Mediciones;
 
 namespace SimuladorEntregas.Informes;
 
-/// <summary>
-/// Resumen del experimento de cinco repeticiones y del entorno en el que se midió.
-/// </summary>
 public static class InformeRendimiento
 {
     private static readonly CultureInfo Cultura = CultureInfo.InvariantCulture;

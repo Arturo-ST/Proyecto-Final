@@ -2,10 +2,6 @@ using SimuladorEntregas.Modelos;
 
 namespace SimuladorEntregas.Servicios;
 
-/// <summary>
-/// Crea escenarios reproducibles a partir de una semilla y del identificador de cada simulación.
-/// Cada simulación construye su propio <see cref="Random"/>. No existe un generador compartido entre llamadas ni entre hilos.
-/// </summary>
 public sealed class GeneradorEscenarios
 {
     public GeneradorEscenarios(int semilla)
@@ -15,11 +11,9 @@ public sealed class GeneradorEscenarios
 
     public int Semilla { get; }
 
-    /// <summary>
-    /// Genera el escenario de una simulación. La misma semilla y el mismo identificador producen siempre el mismo resultado.
-    /// </summary>
     public Escenario Generar(int identificador)
     {
+        // Random propio de esta llamada. No se comparte entre hilos.
         var aleatorio = new Random(DerivarSemilla(Semilla, identificador));
         int traficoPrimerTramo = aleatorio.Next(Tramo.ValorTraficoMinimo, Tramo.ValorTraficoMaximo + 1);
         int traficoSegundoTramo = aleatorio.Next(Tramo.ValorTraficoMinimo, Tramo.ValorTraficoMaximo + 1);
@@ -28,9 +22,6 @@ public sealed class GeneradorEscenarios
         return Escenario.Crear(identificador, traficoPrimerTramo, traficoSegundoTramo, traficoTercerTramo);
     }
 
-    /// <summary>
-    /// Genera de antemano los escenarios con identificadores de 1 a <paramref name="cantidad"/>.
-    /// </summary>
     public IReadOnlyList<Escenario> GenerarTodos(int cantidad)
     {
         if (cantidad < 0)
@@ -47,10 +38,7 @@ public sealed class GeneradorEscenarios
         return escenarios;
     }
 
-    /// <summary>
-    /// Mezcla la semilla y el identificador con un cálculo fijo de 64 bits.
-    /// No usa HashCode: ese valor cambia entre procesos y no serviría para repetir un escenario.
-    /// </summary>
+    // HashCode cambia entre procesos y no serviría para repetir el escenario.
     private static int DerivarSemilla(int semilla, int identificador)
     {
         unchecked

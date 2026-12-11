@@ -2,9 +2,6 @@ using SimuladorEntregas.Modelos;
 
 namespace SimuladorEntregas.Informes;
 
-/// <summary>
-/// Datos de una demostración: la misma lista, los dos resultados, la validación y dos tiempos individuales.
-/// </summary>
 public sealed class PresentacionDeSimulacion
 {
     public PresentacionDeSimulacion(
@@ -64,9 +61,6 @@ public sealed class PresentacionDeSimulacion
         Secuencial.CantidadEntregas == CantidadSolicitada
         && Paralela.CantidadEntregas == CantidadSolicitada;
 
-    /// <summary>
-    /// Los indicadores comparativos solo se publican cuando los nueve indicadores coinciden y la cantidad es la pedida.
-    /// </summary>
     public bool PublicarComparacionDeRendimiento => Validacion.Coinciden && CantidadEsperadaCoincide;
 
     private static void ValidarTiempo(double milisegundos, string nombre)

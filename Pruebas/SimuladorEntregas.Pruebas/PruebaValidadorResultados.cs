@@ -3,10 +3,7 @@ using SimuladorEntregas.Servicios;
 
 namespace SimuladorEntregas.Pruebas;
 
-/// <summary>
-/// Comprueba la equivalencia de indicadores y, con una lista instrumentada, el acceso a cada posición.
-/// Esa lista solo existe en las pruebas: el conteo de accesos no forma parte de las simulaciones.
-/// </summary>
+// La lista instrumentada solo existe aquí. El conteo no forma parte del simulador.
 public class PruebaValidadorResultados
 {
     private const int SemillaDeReferencia = 2026;

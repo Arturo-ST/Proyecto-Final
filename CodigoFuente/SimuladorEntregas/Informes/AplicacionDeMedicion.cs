@@ -2,9 +2,6 @@ using SimuladorEntregas.Mediciones;
 
 namespace SimuladorEntregas.Informes;
 
-/// <summary>
-/// Ejecuta el argumento --medir y guarda el experimento fuera de los CSV históricos.
-/// </summary>
 public static class AplicacionDeMedicion
 {
     public static int Ejecutar(

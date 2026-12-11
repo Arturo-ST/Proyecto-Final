@@ -2,9 +2,6 @@ using System.Collections.ObjectModel;
 
 namespace SimuladorEntregas.Mediciones;
 
-/// <summary>
-/// Resultado de medir uno o varios tamaños con la misma semilla y el mismo plan.
-/// </summary>
 public sealed class ResultadoExperimento
 {
     public const string DescripcionDelOrden =

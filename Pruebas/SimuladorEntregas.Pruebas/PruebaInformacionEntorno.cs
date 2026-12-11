@@ -3,12 +3,8 @@ using SimuladorEntregas.Mediciones;
 
 namespace SimuladorEntregas.Pruebas;
 
-/// <summary>
-/// En Windows el intérprete es cmd.exe. En otros sistemas es /bin/sh, cuando ese archivo existe.
-/// No dependen de PowerShell, del modelo del procesador ni de una cantidad concreta de núcleos.
-/// El techo de la prueba de tiempo incluye la espera de las lecturas y la limpieza.
-/// Ese techo no es el tiempo máximo pedido al proceso, y no mide el simulador.
-/// </summary>
+// En Windows se usa cmd.exe; en otros sistemas, /bin/sh si existe.
+// El techo de tiempo incluye lecturas y limpieza, y no es el tiempo máximo del proceso.
 public class PruebaInformacionEntorno
 {
     [Fact]

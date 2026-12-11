@@ -3,9 +3,6 @@ using SimuladorEntregas.Servicios;
 
 namespace SimuladorEntregas.Pruebas;
 
-/// <summary>
-/// Comprueba que la simulación paralela produce los mismos indicadores que la secuencial.
-/// </summary>
 public class PruebaSimulacionParalela
 {
     [Fact]

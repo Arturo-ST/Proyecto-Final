@@ -2,9 +2,6 @@ using System.Globalization;
 
 namespace SimuladorEntregas.Informes;
 
-/// <summary>
-/// Decide dónde pueden escribirse CSV nuevos sin tocar los resultados históricos.
-/// </summary>
 public static class ProtectorDeResultados
 {
     public const string NombreMediciones = "mediciones.csv";
@@ -35,10 +32,6 @@ public static class ProtectorDeResultados
             || File.Exists(Path.Combine(carpeta, NombreFallos));
     }
 
-    /// <summary>
-    /// Sin carpeta pedida, elige una subcarpeta nueva por fecha y hora.
-    /// Rechaza la carpeta histórica y cualquier destino que ya tenga CSV de resultados.
-    /// </summary>
     public static DestinoDeResultados Resolver(string? carpetaPedida, string directorioDeTrabajo, DateTimeOffset momento)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(directorioDeTrabajo);

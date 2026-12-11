@@ -4,11 +4,6 @@ using SimuladorEntregas.Servicios;
 
 namespace SimuladorEntregas.Mediciones;
 
-/// <summary>
-/// Mide el tiempo computacional de Ejecutar. No mide la duración simulada de las entregas.
-/// El cronómetro empieza justo antes de Ejecutar y se detiene justo después de recibir el resultado.
-/// El calentamiento, la generación, la validación y las estadísticas quedan fuera de ese intervalo.
-/// </summary>
 public sealed class MedidorRendimiento
 {
     public const int SemillaDeReferencia = 2026;
@@ -78,6 +73,7 @@ public sealed class MedidorRendimiento
         List<ResultadoMedicion> mediciones,
         List<FalloValidacion> fallos)
     {
+        // Una sola lista para las dos versiones. Generarla queda fuera del cronómetro.
         IReadOnlyList<Escenario> escenarios = new GeneradorEscenarios(semilla).GenerarTodos(cantidad);
         ResultadoSimulacion referencia = _secuencial.Ejecutar(escenarios);
         if (!RegistrarSiFalla(referencia, referencia, cantidad, ConfiguracionMedicion.Secuencial(), repeticion: null, "Calentamiento", fallos))
@@ -176,6 +172,7 @@ public sealed class MedidorRendimiento
             return controlado;
         }
 
+        // El cronómetro cubre solo Ejecutar. La validación y las estadísticas quedan fuera.
         var reloj = Stopwatch.StartNew();
         ResultadoSimulacion resultado = Ejecutar(configuracion, escenarios, ejecutarControlado);
         reloj.Stop();
@@ -183,15 +180,12 @@ public sealed class MedidorRendimiento
         return resultado;
     }
 
-    /// <summary>
-    /// El delegado existe para que una prueba sustituya el resultado sin alterar los algoritmos.
-    /// La aplicación lo deja en nulo y usa las simulaciones reales.
-    /// </summary>
     private ResultadoSimulacion Ejecutar(
         ConfiguracionMedicion configuracion,
         IReadOnlyList<Escenario> escenarios,
         Func<ConfiguracionMedicion, IReadOnlyList<Escenario>, ResultadoSimulacion>? ejecutarControlado)
     {
+        // Solo lo usan las pruebas. La aplicación lo deja en nulo.
         if (ejecutarControlado is not null)
         {
             return ejecutarControlado(configuracion, escenarios);
@@ -221,10 +215,7 @@ public sealed class MedidorRendimiento
         }
     }
 
-    /// <summary>
-    /// Cada posición del plan tiene su propia lista de muestras.
-    /// Repetir la misma instancia no mezcla esas listas. Dos instancias distintas del mismo grado siguen siendo dos filas.
-    /// </summary>
+    // El turno sale del índice de la posición, no de la identidad del objeto.
     private static int[] PosicionesDeRonda(int cantidad, int ronda)
     {
         int inicio = ronda % cantidad;

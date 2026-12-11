@@ -3,10 +3,6 @@ using SimuladorEntregas.Informes;
 
 namespace SimuladorEntregas;
 
-/// <summary>
-/// Punto de entrada del simulador de tiempos de entrega.
-/// Sin argumentos abre el menú. El argumento --medir ejecuta el experimento y escribe CSV en una carpeta nueva.
-/// </summary>
 public static class Programa
 {
     public static void Main(string[] args)

@@ -5,9 +5,6 @@ using SimuladorEntregas.Modelos;
 
 namespace SimuladorEntregas.Informes;
 
-/// <summary>
-/// Informe de una simulación: indicadores operativos, validación y tiempos individuales de demostración.
-/// </summary>
 public static class InformeSimulacion
 {
     private const int AnchoDeBarra = 32;

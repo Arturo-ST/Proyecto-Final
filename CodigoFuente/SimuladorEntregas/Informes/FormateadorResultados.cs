@@ -3,9 +3,6 @@ using SimuladorEntregas.Modelos;
 
 namespace SimuladorEntregas.Informes;
 
-/// <summary>
-/// Texto de indicadores, tiempos y barras. No recalcula promedios ni porcentajes: usa los que ya guardó el resultado.
-/// </summary>
 public static class FormateadorResultados
 {
     private static readonly CultureInfo Cultura = CultureInfo.InvariantCulture;
@@ -47,10 +44,7 @@ public static class FormateadorResultados
         };
     }
 
-    /// <summary>
-    /// Muestra los segundos originales y el desglose en horas que pueden pasar de 24.
-    /// No usa el formato hh:mm:ss de TimeSpan, que volvería a contar desde cero cada día.
-    /// </summary>
+    // No se usa TimeSpan: hh:mm:ss vuelve a cero cada 24 horas.
     public static string FormatearTiempoAcumulado(long segundos)
     {
         if (segundos < 0)
@@ -98,9 +92,6 @@ public static class FormateadorResultados
         return valor is double numero ? FormatearCantidad(numero) : "No aplicable";
     }
 
-    /// <summary>
-    /// Conserva el valor numérico original. Un nulo se escribe como nulo, no como cero ni como "No aplicable".
-    /// </summary>
     public static string FormatearValorOriginal(object? valor)
     {
         return valor switch
@@ -113,9 +104,6 @@ public static class FormateadorResultados
         };
     }
 
-    /// <summary>
-    /// Barra proporcional al tiempo. El ancho sigue al mayor de los dos tiempos, sea el secuencial o el paralelo.
-    /// </summary>
     public static string CrearBarra(string etiqueta, double milisegundos, double maximo, int ancho)
     {
         if (ancho < 1)

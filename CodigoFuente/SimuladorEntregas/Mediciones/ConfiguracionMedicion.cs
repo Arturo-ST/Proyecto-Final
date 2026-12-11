@@ -2,10 +2,6 @@ using System.Collections.ObjectModel;
 
 namespace SimuladorEntregas.Mediciones;
 
-/// <summary>
-/// Una forma de ejecutar el simulador durante el experimento.
-/// El grado máximo limita el paralelismo; no es el número real de hilos ni de núcleos usados.
-/// </summary>
 public sealed class ConfiguracionMedicion
 {
     private ConfiguracionMedicion(string nombre, bool esSecuencial, int? gradoMaximoParalelismo, bool coincideConProcesadoresLogicos)
@@ -20,10 +16,6 @@ public sealed class ConfiguracionMedicion
 
     public bool EsSecuencial { get; }
 
-    /// <summary>
-    /// Grado máximo pasado a la simulación paralela. Es nulo en la versión secuencial.
-    /// -1 conserva el comportamiento predeterminado de .NET.
-    /// </summary>
     public int? GradoMaximoParalelismo { get; }
 
     public bool CoincideConProcesadoresLogicos { get; }
@@ -39,10 +31,6 @@ public sealed class ConfiguracionMedicion
         return new ConfiguracionMedicion(Texto(gradoMaximoParalelismo, coincideConProcesadores: false), esSecuencial: false, gradoMaximoParalelismo, coincideConProcesadoresLogicos: false);
     }
 
-    /// <summary>
-    /// Arma el plan: secuencial, grados 1, 2 y 4, grado 8 si hay al menos ocho procesadores lógicos,
-    /// el grado igual a esos procesadores cuando no coincide con 1, 2, 4 u 8, y el grado -1.
-    /// </summary>
     public static IReadOnlyList<ConfiguracionMedicion> CrearPlan(int procesadoresLogicos)
     {
         if (procesadoresLogicos < 1)

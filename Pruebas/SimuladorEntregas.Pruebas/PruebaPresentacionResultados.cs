@@ -6,9 +6,7 @@ using SimuladorEntregas.Servicios;
 
 namespace SimuladorEntregas.Pruebas;
 
-/// <summary>
-/// Comprueba el formato, el menú y la protección de los CSV. No exige tiempos ni que la versión paralela sea más rápida.
-/// </summary>
+// No exige tiempos ni que la versión paralela sea más rápida.
 public class PruebaPresentacionResultados
 {
     private static readonly CultureInfo Cultura = CultureInfo.InvariantCulture;

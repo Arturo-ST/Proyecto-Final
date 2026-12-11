@@ -3,10 +3,6 @@ using SimuladorEntregas.Modelos;
 
 namespace SimuladorEntregas.Mediciones;
 
-/// <summary>
-/// Tiempos de una configuración y, cuando corresponde, su comparación con la mediana secuencial.
-/// Speedup, eficiencia y reducción salen de esas medianas. Si la validación falla, no se publican como válidos.
-/// </summary>
 public sealed class ResultadoMedicion
 {
     private ResultadoMedicion(
@@ -39,23 +35,10 @@ public sealed class ResultadoMedicion
 
     public IReadOnlyList<DiferenciaResultado> Diferencias { get; }
 
-    /// <summary>
-    /// Mediana secuencial dividida entre la mediana de esta configuración.
-    /// Nulo en la referencia secuencial, cuando la validación falla o cuando la mediana paralela es cero.
-    /// </summary>
     public double? Speedup { get; }
 
-    /// <summary>
-    /// Speedup dividido entre el grado máximo configurado, en porcentaje.
-    /// Es nominal: no mide el uso real de la CPU. Es nula para el grado -1 y para la referencia secuencial.
-    /// Puede superar 100.
-    /// </summary>
     public double? EficienciaNominal { get; }
 
-    /// <summary>
-    /// Reducción del tiempo respecto de la mediana secuencial, en porcentaje.
-    /// Un valor negativo indica que la versión paralela tardó más. Es nula si la mediana secuencial es cero.
-    /// </summary>
     public double? ReduccionPorcentual { get; }
 
     public static ResultadoMedicion Crear(
@@ -127,6 +110,7 @@ public sealed class ResultadoMedicion
             return null;
         }
 
+        // Nominal: no mide la CPU y puede pasar de 100. El grado -1 no entra porque no tiene denominador.
         return speedup.Value / gradoMaximoParalelismo.Value * 100.0;
     }
 

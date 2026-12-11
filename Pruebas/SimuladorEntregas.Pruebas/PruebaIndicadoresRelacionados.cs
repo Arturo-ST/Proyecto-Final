@@ -3,11 +3,7 @@ using SimuladorEntregas.Servicios;
 
 namespace SimuladorEntregas.Pruebas;
 
-/// <summary>
-/// Separa los indicadores que pueden diferir solos de los que el modelo calcula juntos.
-/// El promedio sale de la suma y la cantidad. Cada porcentaje sale de su conteo y de la cantidad.
-/// Esos pares no pueden cambiar uno sin el otro si ambos resultados se construyen con las mismas reglas.
-/// </summary>
+// El promedio y cada porcentaje salen de sus totales, así que no pueden diferir solos.
 public class PruebaIndicadoresRelacionados
 {
     private readonly ValidadorResultados _validador = new();

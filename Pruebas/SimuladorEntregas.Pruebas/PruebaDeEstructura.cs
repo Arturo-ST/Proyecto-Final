@@ -2,9 +2,6 @@ using SimuladorEntregas;
 
 namespace SimuladorEntregas.Pruebas;
 
-/// <summary>
-/// Comprueba que el proyecto principal queda referenciado por las pruebas.
-/// </summary>
 public class PruebaDeEstructura
 {
     [Fact]

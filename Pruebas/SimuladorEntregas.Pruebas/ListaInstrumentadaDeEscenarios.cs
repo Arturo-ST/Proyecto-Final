@@ -3,11 +3,7 @@ using SimuladorEntregas.Modelos;
 
 namespace SimuladorEntregas.Pruebas;
 
-/// <summary>
-/// Lista de prueba que cuenta el acceso a cada posición.
-/// El recorrido secuencial se observa por el enumerador y el paralelo por el indexador.
-/// No forma parte del simulador: solo aporta evidencia de que cada índice se visita una vez.
-/// </summary>
+// Cuenta lecturas de prueba. No forma parte del simulador ni demuestra que no haya carreras.
 internal sealed class ListaInstrumentadaDeEscenarios : IReadOnlyList<Escenario>
 {
     private readonly Escenario[] _escenarios;

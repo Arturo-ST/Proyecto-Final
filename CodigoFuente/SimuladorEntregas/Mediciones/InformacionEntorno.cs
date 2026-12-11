@@ -5,10 +5,6 @@ using System.Runtime;
 
 namespace SimuladorEntregas.Mediciones;
 
-/// <summary>
-/// Datos del equipo y del proceso en el momento de la medición.
-/// Cada dato indica si salió de .NET, de un comando del sistema o si no pudo obtenerse.
-/// </summary>
 public sealed class InformacionEntorno
 {
     public const string OrigenAutomatico = "Automático";
@@ -121,13 +117,6 @@ public sealed class InformacionEntorno
         return EjecutarProceso("powershell", "-NoProfile -Command \"" + comando + "\"");
     }
 
-    /// <summary>
-    /// Ejecuta un proceso auxiliar y devuelve su salida estándar, o nulo si no hay dato utilizable.
-    /// Lee stdout y stderr a la vez: si una se llena y nadie la consume, el proceso se bloquea
-    /// y el tiempo máximo no llega a evaluarse. Al agotar ese tiempo, el proceso se termina.
-    /// Después hay otra espera, también acotada, para terminar de leer y liberar el proceso.
-    /// Por eso el tiempo total del método puede superar el tiempo máximo indicado.
-    /// </summary>
     internal static string? EjecutarProceso(string archivo, string argumentos, int tiempoMaximoMilisegundos = 20000)
     {
         if (tiempoMaximoMilisegundos < 1)
@@ -156,6 +145,7 @@ public sealed class InformacionEntorno
                 return null;
             }
 
+            // Las dos salidas se leen a la vez. Si no, el búfer puede llenarse y el tiempo máximo no se evalúa.
             Task<string> salida = proceso.StandardOutput.ReadToEndAsync();
             Task<string> error = proceso.StandardError.ReadToEndAsync();
             if (!proceso.WaitForExit(tiempoMaximoMilisegundos))
@@ -165,6 +155,7 @@ public sealed class InformacionEntorno
                 return null;
             }
 
+            // Esta espera es adicional: el método puede tardar más que el tiempo máximo del proceso.
             if (!proceso.WaitForExit(EsperaDeLimpiezaMilisegundos))
             {
                 TerminarProceso(proceso);
@@ -224,9 +215,6 @@ public sealed class InformacionEntorno
     }
 }
 
-/// <summary>
-/// Un dato del entorno y la vía por la que se obtuvo.
-/// </summary>
 public sealed class DatoEntorno
 {
     public DatoEntorno(string nombre, string valor, string origen)

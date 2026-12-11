@@ -1,9 +1,5 @@
 namespace SimuladorEntregas.Modelos;
 
-/// <summary>
-/// Tiempos de una entrega, todos en segundos enteros.
-/// El total es la suma de los tres tramos y no se recibe como un valor aparte.
-/// </summary>
 public sealed class ResultadoEntrega
 {
     public ResultadoEntrega(

@@ -2,10 +2,6 @@ using System.Globalization;
 
 namespace SimuladorEntregas.Modelos;
 
-/// <summary>
-/// Indicadores de un conjunto de entregas.
-/// El promedio y los porcentajes se calculan aquí, cuando la acumulación ya terminó.
-/// </summary>
 public sealed class ResultadoSimulacion
 {
     public const int LimiteEntregaRapidaSegundos = 1800;

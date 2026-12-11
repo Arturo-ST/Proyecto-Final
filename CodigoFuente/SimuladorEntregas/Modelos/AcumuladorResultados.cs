@@ -1,14 +1,10 @@
 namespace SimuladorEntregas.Modelos;
 
-/// <summary>
-/// Acumula conteos y la suma de segundos de varias entregas.
-/// Guarda solo totales enteros. El promedio y los porcentajes se obtienen al crear el resultado.
-/// Cada instancia es independiente, así que la versión paralela podrá llenar varias y combinarlas.
-/// </summary>
 public sealed class AcumuladorResultados
 {
     public int CantidadEntregas { get; private set; }
 
+    // Un millón de entregas de 3000 s no cabe en int.
     public long SumaTotalSegundos { get; private set; }
 
     public int? TiempoMinimoSegundos { get; private set; }
@@ -19,10 +15,6 @@ public sealed class AcumuladorResultados
 
     public int CantidadEntregasSuperioresA45Minutos { get; private set; }
 
-    /// <summary>
-    /// Incorpora una entrega. La suma usa long porque un millón de entregas de 3000 segundos
-    /// produce 3 000 000 000, un valor que no cabe en int.
-    /// </summary>
     public void Agregar(ResultadoEntrega resultado)
     {
         ArgumentNullException.ThrowIfNull(resultado);
@@ -52,9 +44,6 @@ public sealed class AcumuladorResultados
         }
     }
 
-    /// <summary>
-    /// Une otro acumulador parcial. No recalcula promedios ni porcentajes.
-    /// </summary>
     public void Combinar(AcumuladorResultados otro)
     {
         ArgumentNullException.ThrowIfNull(otro);

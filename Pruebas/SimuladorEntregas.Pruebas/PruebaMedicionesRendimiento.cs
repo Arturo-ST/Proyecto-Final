@@ -3,10 +3,7 @@ using SimuladorEntregas.Modelos;
 
 namespace SimuladorEntregas.Pruebas;
 
-/// <summary>
-/// Comprueba las estadísticas, el speedup y la integración del medidor.
-/// Ninguna prueba exige que la versión paralela sea más rápida ni fija un límite de milisegundos.
-/// </summary>
+// No exige que la versión paralela sea más rápida ni fija un límite de milisegundos.
 public class PruebaMedicionesRendimiento
 {
     [Fact]

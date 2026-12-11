@@ -2,10 +2,6 @@ using System.Collections.ObjectModel;
 
 namespace SimuladorEntregas.Modelos;
 
-/// <summary>
-/// Informe de la comparación entre dos resultados de simulación.
-/// La coincidencia se deduce de que no haya diferencias; no se guarda por separado.
-/// </summary>
 public sealed class ResultadoValidacion
 {
     public ResultadoValidacion(int cantidadIndicadoresComparados, IEnumerable<DiferenciaResultado> diferencias)

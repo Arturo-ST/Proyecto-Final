@@ -3,10 +3,7 @@ using SimuladorEntregas.Servicios;
 
 namespace SimuladorEntregas.Pruebas;
 
-/// <summary>
-/// Recorre las 27 combinaciones de tráfico con una referencia propia.
-/// Esa referencia no llama a CalcularResultado ni a Tramo.CalcularTiempoSegundos.
-/// </summary>
+// La referencia no llama a CalcularResultado ni a Tramo.CalcularTiempoSegundos.
 public class PruebaCombinacionesDeTrafico
 {
     private const int BasePrimerTramo = 480;

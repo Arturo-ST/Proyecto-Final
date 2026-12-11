@@ -3,9 +3,6 @@ using SimuladorEntregas.Mediciones;
 
 namespace SimuladorEntregas.Informes;
 
-/// <summary>
-/// Menú de la aplicación. Lee por TextReader y escribe por TextWriter, sin Clear ni ReadKey.
-/// </summary>
 public sealed class MenuConsola
 {
     private readonly TextReader _entrada;

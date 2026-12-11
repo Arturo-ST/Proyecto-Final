@@ -4,10 +4,7 @@ using SimuladorEntregas.Servicios;
 
 namespace SimuladorEntregas.Pruebas;
 
-/// <summary>
-/// Une las piezas ya probadas por separado: una simulación presentada y un experimento exportado.
-/// Los tamaños son pequeños y no repiten el experimento oficial ni las demostraciones de consola.
-/// </summary>
+// Tamaños pequeños. No repite el experimento oficial ni las demostraciones.
 public class PruebaIntegracionDeFlujos
 {
     [Fact]

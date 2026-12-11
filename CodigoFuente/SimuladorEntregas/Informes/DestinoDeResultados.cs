@@ -1,8 +1,5 @@
 namespace SimuladorEntregas.Informes;
 
-/// <summary>
-/// Carpeta aceptada para escribir, o el motivo por el que se rechazó.
-/// </summary>
 public sealed class DestinoDeResultados
 {
     private DestinoDeResultados(bool aceptado, string carpeta, string mensaje)

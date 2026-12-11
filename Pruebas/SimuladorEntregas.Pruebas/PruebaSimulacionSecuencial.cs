@@ -3,9 +3,6 @@ using SimuladorEntregas.Servicios;
 
 namespace SimuladorEntregas.Pruebas;
 
-/// <summary>
-/// Comprueba los indicadores de la simulación secuencial con escenarios construidos de antemano.
-/// </summary>
 public class PruebaSimulacionSecuencial
 {
     [Fact]

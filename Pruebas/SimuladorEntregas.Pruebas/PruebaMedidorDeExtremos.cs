@@ -4,10 +4,7 @@ using SimuladorEntregas.Servicios;
 
 namespace SimuladorEntregas.Pruebas;
 
-/// <summary>
-/// Comprueba planes inválidos y que una discrepancia del medidor no se publique como comparación aprobada.
-/// El delegado sustituye el resultado. No modifica SimulacionSecuencial ni SimulacionParalela.
-/// </summary>
+// El delegado sustituye el resultado. No modifica las dos simulaciones.
 public class PruebaMedidorDeExtremos
 {
     [Fact]

@@ -2,25 +2,13 @@ using SimuladorEntregas.Modelos;
 
 namespace SimuladorEntregas.Servicios;
 
-/// <summary>
-/// Reparte entregas ya generadas entre trabajadores de .NET y reduce sus totales al terminar.
-/// El grado máximo de paralelismo limita cuántos trabajadores pueden avanzar a la vez;
-/// no indica cuántos hilos llegará a usar el proceso.
-/// </summary>
 public sealed class SimulacionParalela
 {
-    /// <summary>
-    /// Procesa la lista con el grado máximo predeterminado de .NET.
-    /// </summary>
     public ResultadoSimulacion Ejecutar(IReadOnlyList<Escenario> escenarios)
     {
         return Ejecutar(escenarios, gradoMaximoParalelismo: -1);
     }
 
-    /// <summary>
-    /// Procesa la lista. El valor -1 conserva el comportamiento predeterminado.
-    /// Un entero positivo fija el máximo de trabajadores concurrentes.
-    /// </summary>
     public ResultadoSimulacion Ejecutar(IReadOnlyList<Escenario> escenarios, int gradoMaximoParalelismo)
     {
         ArgumentNullException.ThrowIfNull(escenarios);
@@ -35,6 +23,7 @@ public sealed class SimulacionParalela
 
         var acumuladorGlobal = new AcumuladorResultados();
         object sincronizacion = new();
+        // El grado es un tope, no la cantidad de hilos que usará el proceso.
         var opciones = new ParallelOptions
         {
             MaxDegreeOfParallelism = gradoMaximoParalelismo
@@ -44,7 +33,7 @@ public sealed class SimulacionParalela
             0,
             escenarios.Count,
             opciones,
-            () => new AcumuladorResultados(),
+            () => new AcumuladorResultados(), // Cada partición acumula aparte, sin compartir estado.
             (indice, _, acumuladorLocal) =>
             {
                 Escenario escenario = escenarios[indice];
@@ -58,6 +47,7 @@ public sealed class SimulacionParalela
             },
             acumuladorLocal =>
             {
+                // Se combinan los acumuladores al finalizar cada partición.
                 lock (sincronizacion)
                 {
                     acumuladorGlobal.Combinar(acumuladorLocal);

@@ -2,10 +2,6 @@ using System.Collections.ObjectModel;
 
 namespace SimuladorEntregas.Mediciones;
 
-/// <summary>
-/// Resumen de los tiempos de ejecución originales, en milisegundos.
-/// La mediana es la medida principal. Los valores no se redondean antes de calcular.
-/// </summary>
 public sealed class EstadisticasMedicion
 {
     public EstadisticasMedicion(IEnumerable<double> milisegundos)

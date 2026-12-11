@@ -1,10 +1,5 @@
 namespace SimuladorEntregas.Modelos;
 
-/// <summary>
-/// Discrepancia entre un indicador de la simulación secuencial y el mismo indicador de la paralela.
-/// Los valores originales se guardan en object? para conservar un nulo distinto de cero y no redondear un double.
-/// El validador solo coloca ahí números y nulos.
-/// </summary>
 public sealed class DiferenciaResultado
 {
     public DiferenciaResultado(string nombreIndicador, object? valorSecuencial, object? valorParalelo)
@@ -21,6 +16,7 @@ public sealed class DiferenciaResultado
 
     public string NombreIndicador { get; }
 
+    // object? para no convertir un nulo en cero ni redondear el double.
     public object? ValorSecuencial { get; }
 
     public object? ValorParalelo { get; }

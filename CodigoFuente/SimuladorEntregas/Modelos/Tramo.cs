@@ -1,8 +1,5 @@
 namespace SimuladorEntregas.Modelos;
 
-/// <summary>
-/// Tramo de una entrega. Guarda el tiempo base, en segundos, y el valor de tráfico asignado.
-/// </summary>
 public sealed class Tramo
 {
     public const int SegundosPorMinuto = 60;
@@ -15,9 +12,6 @@ public sealed class Tramo
     public const int TiempoBaseAvenidaAZonaSegundos = 12 * SegundosPorMinuto;
     public const int TiempoBaseZonaADestinoSegundos = 5 * SegundosPorMinuto;
 
-    /// <summary>
-    /// Crea un tramo y calcula su duración en segundos enteros.
-    /// </summary>
     public Tramo(string nombre, int tiempoBaseSegundos, int valorTrafico)
     {
         if (string.IsNullOrWhiteSpace(nombre))
@@ -47,9 +41,6 @@ public sealed class Tramo
 
     public int TiempoSegundos { get; }
 
-    /// <summary>
-    /// Clasifica un entero de tráfico: normal hasta 59, moderado hasta 89 y congestionado hasta 99.
-    /// </summary>
     public static NivelTrafico ClasificarTrafico(int valorTrafico)
     {
         if (valorTrafico < ValorTraficoMinimo || valorTrafico > ValorTraficoMaximo)
@@ -70,10 +61,6 @@ public sealed class Tramo
         return NivelTrafico.Congestionado;
     }
 
-    /// <summary>
-    /// Calcula la duración del tramo en segundos enteros.
-    /// El aumento del 50 % se hace con (tiempo * 3) / 2, sin decimales.
-    /// </summary>
     public static int CalcularTiempoSegundos(int tiempoBaseSegundos, NivelTrafico nivel)
     {
         if (tiempoBaseSegundos < 0)
@@ -84,7 +71,7 @@ public sealed class Tramo
         return nivel switch
         {
             NivelTrafico.Normal => tiempoBaseSegundos,
-            NivelTrafico.Moderado => tiempoBaseSegundos * 3 / 2,
+            NivelTrafico.Moderado => tiempoBaseSegundos * 3 / 2, // 50 % en enteros, sin decimales.
             NivelTrafico.Congestionado => tiempoBaseSegundos * 2,
             _ => throw new ArgumentOutOfRangeException(nameof(nivel), nivel, "Nivel de tráfico no reconocido.")
         };

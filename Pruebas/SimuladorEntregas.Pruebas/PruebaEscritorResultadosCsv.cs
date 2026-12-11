@@ -5,10 +5,7 @@ using SimuladorEntregas.Modelos;
 
 namespace SimuladorEntregas.Pruebas;
 
-/// <summary>
-/// Comprueba el texto de los CSV. La protección contra reemplazo, la escritura parcial
-/// y las excepciones de permisos ya están cubiertas al llamar al escritor desde las pruebas de presentación.
-/// </summary>
+// El reemplazo, la escritura parcial y los permisos se prueban desde la presentación.
 public class PruebaEscritorResultadosCsv
 {
     [Fact]

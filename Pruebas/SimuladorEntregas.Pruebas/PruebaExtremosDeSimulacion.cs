@@ -3,10 +3,7 @@ using SimuladorEntregas.Servicios;
 
 namespace SimuladorEntregas.Pruebas;
 
-/// <summary>
-/// Cubre nulos, clasificaciones uniformes, el orden de la combinación y grados que no reparten la lista en partes iguales.
-/// Contar accesos no demuestra, por sí solo, que no haya condiciones de carrera.
-/// </summary>
+// Contar accesos no demuestra que no haya condiciones de carrera.
 public class PruebaExtremosDeSimulacion
 {
     [Fact]

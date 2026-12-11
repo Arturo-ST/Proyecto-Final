@@ -3,9 +3,6 @@ using SimuladorEntregas.Modelos;
 
 namespace SimuladorEntregas.Informes;
 
-/// <summary>
-/// Explicación del modelo implementado. Los números salen de las constantes del código.
-/// </summary>
 public static class InformeModelo
 {
     public static void Escribir(TextWriter salida)

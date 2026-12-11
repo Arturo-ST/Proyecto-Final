@@ -3,10 +3,7 @@ using SimuladorEntregas.Servicios;
 
 namespace SimuladorEntregas.Pruebas;
 
-/// <summary>
-/// Cubre semillas y cantidades que las pruebas anteriores no recorrían.
-/// No exige que dos semillas distintas produzcan escenarios distintos en cada identificador.
-/// </summary>
+// No exige que dos semillas distintas produzcan escenarios distintos.
 public class PruebaExtremosDeGeneracion
 {
     [Theory]

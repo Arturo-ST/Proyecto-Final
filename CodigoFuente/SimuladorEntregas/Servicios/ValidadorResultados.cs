@@ -2,11 +2,6 @@ using SimuladorEntregas.Modelos;
 
 namespace SimuladorEntregas.Servicios;
 
-/// <summary>
-/// Compara los indicadores de la simulación secuencial con los de la paralela.
-/// La igualdad es exacta: ambas acumulan enteros y calculan el promedio y los porcentajes
-/// con las mismas operaciones al final, así que no se espera una diferencia por el orden de la suma.
-/// </summary>
 public sealed class ValidadorResultados
 {
     public const int CantidadDeIndicadores = 9;

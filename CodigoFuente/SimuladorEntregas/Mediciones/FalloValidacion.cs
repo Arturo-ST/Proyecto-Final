@@ -3,10 +3,6 @@ using SimuladorEntregas.Modelos;
 
 namespace SimuladorEntregas.Mediciones;
 
-/// <summary>
-/// Discrepancia encontrada en el calentamiento o en una repetición medida.
-/// La repetición es nula cuando el fallo ocurre en el calentamiento.
-/// </summary>
 public sealed class FalloValidacion
 {
     public FalloValidacion(
@@ -52,6 +48,7 @@ public sealed class FalloValidacion
 
     public string Configuracion { get; }
 
+    // Nula en el calentamiento. Solo una repetición medida trae número.
     public int? Repeticion { get; }
 
     public string Momento { get; }

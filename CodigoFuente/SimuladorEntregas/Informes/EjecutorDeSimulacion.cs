@@ -4,10 +4,6 @@ using SimuladorEntregas.Servicios;
 
 namespace SimuladorEntregas.Informes;
 
-/// <summary>
-/// Genera una lista y ejecuta las dos simulaciones sobre esa misma lista.
-/// El cronómetro cubre solo Ejecutar. La generación y la validación quedan fuera.
-/// </summary>
 public sealed class EjecutorDeSimulacion
 {
     private readonly SimulacionSecuencial _secuencial = new();
@@ -21,6 +17,7 @@ public sealed class EjecutorDeSimulacion
             throw new ArgumentOutOfRangeException(nameof(cantidad), cantidad, "La cantidad de entregas debe ser positiva.");
         }
 
+        // La misma lista sirve para las dos versiones. El cronómetro no incluye generarla ni validar.
         IReadOnlyList<Escenario> escenarios = new GeneradorEscenarios(semilla).GenerarTodos(cantidad);
 
         var cronometro = Stopwatch.StartNew();

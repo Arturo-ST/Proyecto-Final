@@ -2,14 +2,8 @@ using SimuladorEntregas.Modelos;
 
 namespace SimuladorEntregas.Servicios;
 
-/// <summary>
-/// Recorre escenarios ya generados, uno después de otro, y devuelve sus indicadores.
-/// </summary>
 public sealed class SimulacionSecuencial
 {
-    /// <summary>
-    /// Procesa la lista recibida. No crea escenarios ni consulta una semilla.
-    /// </summary>
     public ResultadoSimulacion Ejecutar(IReadOnlyList<Escenario> escenarios)
     {
         ArgumentNullException.ThrowIfNull(escenarios);

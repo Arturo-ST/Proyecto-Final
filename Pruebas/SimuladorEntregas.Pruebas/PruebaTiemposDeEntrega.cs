@@ -2,9 +2,6 @@ using SimuladorEntregas.Modelos;
 
 namespace SimuladorEntregas.Pruebas;
 
-/// <summary>
-/// Comprueba los tiempos de los tres tramos y los límites de 30 y 45 minutos.
-/// </summary>
 public class PruebaTiemposDeEntrega
 {
     [Fact]
